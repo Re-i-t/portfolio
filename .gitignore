@@ -1,0 +1,5 @@
+# ビルド結果（暗号化済みファイル）は GitHub Actions が作るのでコミットしない
+dist/
+node_modules/
+.DS_Store
+.env

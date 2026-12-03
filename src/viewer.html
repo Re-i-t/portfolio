@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Portfolio</title>
+<link rel="stylesheet" href="assets/style.css">
+<!--WORKS_DATA-->
+</head>
+<body class="viewer">
+<header class="v-bar">
+  <div class="v-left">
+    <a class="v-back" href="./">← 一覧</a>
+    <span class="v-title" data-title></span>
+  </div>
+  <div class="v-devices" role="group" aria-label="表示サイズ">
+    <button type="button" data-device="desktop" title="PC（1キー）">PC</button>
+    <button type="button" data-device="tablet" title="タブレット（2キー）">Tablet</button>
+    <button type="button" data-device="mobile" title="スマホ（3キー）">SP</button>
+  </div>
+  <div class="v-right">
+    <a class="v-icon" data-prev title="前の作品（←）" aria-label="前の作品">←</a>
+    <a class="v-icon" data-next title="次の作品（→）" aria-label="次の作品">→</a>
+    <button class="v-icon" type="button" data-toggle-info title="作品情報" aria-label="作品情報">i</button>
+    <a class="v-icon" data-open target="_blank" rel="noopener" title="新しいタブで開く" aria-label="新しいタブで開く">↗</a>
+  </div>
+</header>
+
+<div class="v-main">
+  <div class="v-stage" data-stage>
+    <iframe class="v-frame" data-frame></iframe>
+  </div>
+  <aside class="v-info" data-info>
+    <h1 data-info-title></h1>
+    <p data-info-desc></p>
+    <dl data-info-list></dl>
+  </aside>
+</div>
+
+<script src="assets/viewer.js"></script>
+</body>
+</html>

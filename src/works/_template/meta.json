@@ -1,0 +1,9 @@
+{
+  "title": "作品タイトル",
+  "description": "作品の説明（一覧カードと詳細パネルに表示されます）",
+  "tags": ["LP"],
+  "date": "2026-12",
+  "client": "クライアント名",
+  "role": "担当範囲（例：Design / Coding）",
+  "order": 0
+}

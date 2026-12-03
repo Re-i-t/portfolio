@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Protected</title>
+<style>
+  :root { --ink:#141414; --mute:#8a8a8a; --line:#e4e4e4; --bg:#f6f5f2; }
+  body.is-secret { --ink:#f2f2f2; --mute:#8d8d8d; --line:#2c2c2c; --bg:#0f0f10; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { height:100%; }
+  body { display:grid; place-items:center; background:var(--bg); color:var(--ink);
+    font-family:"Inter","Hiragino Sans","Noto Sans JP",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  body.is-checking .card { visibility:hidden; }
+  .card { width:min(360px, 86vw); text-align:center; }
+  .mark { width:44px; height:44px; margin:0 auto 28px; border:1px solid var(--line); border-radius:50%;
+    display:grid; place-items:center; }
+  .label { font-size:11px; letter-spacing:.28em; text-transform:uppercase; color:var(--mute); margin-bottom:10px; }
+  h1 { font-size:20px; font-weight:600; letter-spacing:.04em; margin-bottom:32px; }
+  form { display:flex; border-bottom:1px solid var(--ink); }
+  input { flex:1; min-width:0; border:0; background:transparent; color:var(--ink); font:inherit; font-size:16px;
+    padding:12px 2px; outline:none; letter-spacing:.08em; }
+  button { border:0; background:transparent; color:var(--ink); font:inherit; font-size:13px; letter-spacing:.12em;
+    padding:0 4px 0 12px; cursor:pointer; }
+  button:disabled { color:var(--mute); cursor:wait; }
+  .msg { min-height:20px; margin-top:14px; font-size:12px; color:#d0443a; }
+  .shake { animation:shake .38s; }
+  @keyframes shake { 20%,60% { transform:translateX(-6px); } 40%,80% { transform:translateX(6px); } }
+</style>
+</head>
+<body class="is-checking">
+<main class="card">
+  <div class="mark" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+  </div>
+  <p class="label" id="label">Portfolio</p>
+  <h1>パスワードを入力してください</h1>
+  <form id="form" autocomplete="off">
+    <input id="pw" type="password" aria-label="パスワード" placeholder="Password" required>
+    <button id="btn" type="submit">ENTER</button>
+  </form>
+  <p class="msg" id="msg" role="alert"></p>
+</main>
+<script>
+(() => {
+  const P = /*PAYLOAD*/null;
+  const STORE_KEY = 'pf-key:' + P.realm;
+  const REMEMBER_DAYS = 14;
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const toB64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const $ = (id) => document.getElementById(id);
+
+  if (P.realm === 'secret') {
+    document.body.classList.add('is-secret');
+    $('label').textContent = 'Private';
+  }
+
+  async function decryptWith(rawKey) {
+    const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(P.iv) }, key, b64(P.data));
+    return new TextDecoder().decode(plain);
+  }
+
+  async function deriveKey(password) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+    return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(P.salt), iterations: P.iter }, base, 256);
+  }
+
+  function whenParsed() {
+    if (document.readyState !== 'loading') return Promise.resolve();
+    return new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+  }
+
+  const isRunnable = (s) => !s.type || /^(text\/javascript|module|application\/javascript)$/i.test(s.type);
+
+  // 復号した HTML でページ全体を差し替え、<script> を元の順番どおりに実行し直す
+  async function render(html) {
+    await whenParsed();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    document.replaceChild(document.adoptNode(doc.documentElement), document.documentElement);
+    for (const old of [...document.querySelectorAll('script')]) {
+      const s = document.createElement('script');
+      [...old.attributes].forEach((a) => s.setAttribute(a.name, a.value));
+      s.textContent = old.textContent;
+      const loaded = s.src && isRunnable(s) ? new Promise((r) => { s.onload = s.onerror = r; }) : null;
+      old.replaceWith(s);
+      if (loaded) await loaded;
+    }
+    document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
+    window.dispatchEvent(new Event('load'));
+    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  }
+
+  function readStored() {
+    try {
+      const v = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (v && v.salt === P.salt && v.exp > Date.now()) return b64(v.key);
+    } catch (_) { /* 壊れた値は無視して入力画面へ */ }
+    return null;
+  }
+
+  async function tryStored() {
+    const stored = readStored();
+    if (!stored) return false;
+    try {
+      await render(await decryptWith(stored));
+      return true;
+    } catch (_) {
+      localStorage.removeItem(STORE_KEY);
+      return false;
+    }
+  }
+
+  async function onSubmit(event) {
+    event.preventDefault();
+    $('btn').disabled = true;
+    $('msg').textContent = '';
+    try {
+      const raw = await deriveKey($('pw').value);
+      const html = await decryptWith(raw);
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        key: toB64(raw), salt: P.salt, exp: Date.now() + REMEMBER_DAYS * 864e5,
+      }));
+      await render(html);
+    } catch (_) {
+      $('msg').textContent = 'パスワードが違います';
+      $('form').classList.remove('shake');
+      void $('form').offsetWidth;
+      $('form').classList.add('shake');
+      $('pw').select();
+      $('btn').disabled = false;
+    }
+  }
+
+  if (!window.crypto || !crypto.subtle) {
+    document.body.classList.remove('is-checking');
+    $('msg').textContent = 'このブラウザでは表示できません（https で開いてください）';
+    return;
+  }
+
+  $('form').addEventListener('submit', onSubmit);
+  tryStored().then((ok) => {
+    if (!ok) { document.body.classList.remove('is-checking'); $('pw').focus(); }
+  });
+})();
+</script>
+</body>
+</html>
