@@ -1,6 +1,6 @@
-// SCREW Official Site（モック）：共通パーツの差し込みと、data.js からの一覧描画
+// SKRYU 公式サイトの非公式リデザイン案：共通パーツの差し込みと、data.js からの一覧描画
 (() => {
-  const DATA = window.SCREW;
+  const DATA = window.SKRYU;
   const root = document.body.dataset.root || './';
   const current = document.body.dataset.page || '';
   const NAV = [
@@ -18,9 +18,17 @@
   const navLinks = () => NAV.map(([label, href]) =>
     `<a href="${root}${href}"${current === label.toLowerCase() ? ' aria-current="page"' : ''}>${label}</a>`).join('');
 
+  // 全ページ共通の「非公式」表記（公式サイトと誤認されないよう常に表示）
+  const unofficialBar = () => `
+    <div class="unofficial" role="note">
+      <span><b>UNOFFICIAL REDESIGN CONCEPT</b>　本ページはポートフォリオ用の非公式リデザイン案です。SKRYU本人・所属事務所とは関係ありません。</span>
+      <a href="${esc(DATA.official)}" target="_blank" rel="noopener">公式サイトはこちら ↗</a>
+    </div>`;
+
   const header = () => `
+    ${unofficialBar()}
     <header class="header">
-      <a class="logo" href="${root}">${LOGO_MARK}SCREW</a>
+      <a class="logo" href="${root}">${LOGO_MARK}SKRYU</a>
       <nav class="gnav" aria-label="メインメニュー">${navLinks()}</nav>
       <button class="menu-btn" type="button" aria-label="メニュー" aria-expanded="false" data-menu><span></span><span></span></button>
     </header>
@@ -31,14 +39,14 @@
       <div class="wrap">
         <div class="footer-top">
           <div>
-            <p class="footer-logo display">SCREW</p>
+            <p class="footer-logo display">SKRYU</p>
             <div class="sns"><a href="#">INSTAGRAM</a><a href="#">X</a><a href="#">YOUTUBE</a><a href="#">TIKTOK</a><a href="#">SPOTIFY</a></div>
           </div>
           <nav class="footer-nav">${navLinks()}</nav>
         </div>
         <div class="footer-bottom">
-          <span>© 2026 SCREW / SPIRAL RECORDS</span>
-          <span>※ このサイトはポートフォリオ用のモックです。登場する人物・作品・公演はすべて架空です。</span>
+          <span>Unofficial redesign concept — Portfolio work</span>
+          <span>※ 掲載情報は公式サイトの公開情報をもとにした要約です。写真・ロゴ・ジャケットは仮デザインです。最新・正確な情報は<a href="${esc(DATA.official)}" target="_blank" rel="noopener" style="text-decoration:underline">公式サイト</a>をご確認ください。</span>
         </div>
       </div>
     </footer>`;
@@ -46,7 +54,7 @@
   // ---------- パーツ描画 ----------
   const jacket = (r) => `
     <div class="jacket ${esc(r.v)}" style="--c1:${esc(r.c1)};--c2:${esc(r.c2)}">
-      <span class="jacket-logo">SCREW</span><span class="jacket-title">${esc(r.title)}</span>
+      <span class="jacket-logo">SKRYU</span><span class="jacket-title">${esc(r.title)}</span>
     </div>`;
 
   const newsItem = (n) => `
@@ -78,12 +86,13 @@
 
     'news-detail'() {
       const n = DATA.news.find((x) => x.id === param('id')) || DATA.news[0];
-      document.title = `${n.title} | NEWS | SCREW`;
+      document.title = `${n.title} | NEWS | SKRYU (Unofficial Redesign)`;
       return `
         <article class="article">
           <div class="article-meta"><time>${esc(n.date)}</time><span class="cat">${esc(n.cat)}</span></div>
           <h1>${esc(n.title)}</h1>
           <div class="body">${n.body.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
+          <p style="margin-top:32px"><a class="btn is-small is-red" href="${esc(n.url || DATA.officialNews)}" target="_blank" rel="noopener">公式サイトで詳細を見る ↗</a></p>
           <a class="btn back" href="${root}news/">← NEWS一覧へ</a>
         </article>`;
     },
@@ -113,22 +122,25 @@
 
     'release-detail'() {
       const r = DATA.releases.find((x) => x.id === param('id')) || DATA.releases[0];
-      document.title = `${r.title} | MUSIC | SCREW`;
-      const tracks = r.tracks.map(([name, feat]) => `<li><span>${esc(name)}</span>${feat ? `<span class="feat">${esc(feat)}</span>` : ''}</li>`).join('');
+      document.title = `${r.title} | MUSIC | SKRYU (Unofficial Redesign)`;
+      const tracks = r.tracks.length
+        ? `<ol class="tracklist">${r.tracks.map(([name, feat]) => `<li><span>${esc(name)}</span>${feat ? `<span class="feat">${esc(feat)}</span>` : ''}</li>`).join('')}</ol>`
+        : '<p class="tracklist" style="padding:20px 0;color:var(--gray);font-size:13px">収録曲リスト（配信サービスのAPI連携、または手入力で表示する想定）</p>';
       return `
         <div class="release">
           ${jacket(r)}
           <div>
             <p class="type">${esc(r.type)}</p>
             <h1 class="display">${esc(r.title)}</h1>
-            <p class="meta">RELEASE ${esc(r.date)} ／ ${r.tracks.length} TRACKS ／ SPIRAL RECORDS</p>
-            <p class="lead">${esc(r.lead)}</p>
-            <ol class="tracklist">${tracks}</ol>
+            <p class="meta">RELEASE ${esc(r.date)}</p>
+            ${r.lead ? `<p class="lead">${esc(r.lead)}</p>` : ''}
+            ${tracks}
             <div class="stream">
               <a class="btn is-small" href="#">Spotify</a><a class="btn is-small" href="#">Apple Music</a>
               <a class="btn is-small" href="#">YouTube Music</a><a class="btn is-small" href="#">LINE MUSIC</a>
-              <a class="btn is-small is-red" href="${root}goods/">CD / LP を購入</a>
+              <a class="btn is-small is-red" href="${esc(r.url || DATA.official)}" target="_blank" rel="noopener">公式サイトで見る ↗</a>
             </div>
+            <p style="margin-top:12px;font-size:11px;color:var(--gray)">※ 配信サービスのボタンはデザイン上の仮リンクです。</p>
             <a class="btn back" style="margin-top:40px" href="${root}music/">← MUSIC一覧へ</a>
           </div>
         </div>`;
@@ -140,14 +152,12 @@
           <p class="display">${esc(DATA.tour.title)}</p><p>${esc(DATA.tour.note)}</p></div>` : '';
       const items = DATA.lives.map((l) => {
         const [y, m, d] = l.date.split('.');
-        const ticket = l.status === 'SOLD OUT'
-          ? '<span class="status is-soldout">SOLD OUT</span>'
-          : '<a class="btn is-small" href="#">TICKET</a>';
+        const detail = [l.venue, l.time].filter(Boolean).map(esc).join('<br>');
         return `
           <li class="live-item">
             <p class="live-date">${m}.${d}<small>${y} ${esc(l.day)}</small></p>
-            <p class="live-place">${esc(l.city)}<span>${esc(l.venue)}</span></p>
-            ${ticket}
+            <p class="live-place">${esc(l.city)}<span>${detail}</span></p>
+            <a class="btn is-small" href="${esc(l.url || DATA.tour.url)}" target="_blank" rel="noopener">DETAIL ↗</a>
           </li>`;
       }).join('');
       return `${key}<ul class="live-list">${items}</ul>`;
@@ -157,7 +167,7 @@
       const limit = Number(el.dataset.limit) || DATA.videos.length;
       return `<div class="videos">${DATA.videos.slice(0, limit).map((v) => `
         <a class="video" href="#">
-          <div class="thumb" style="--c1:${esc(v.c1)}"><span>SCREW</span></div>
+          <div class="thumb" style="--c1:${esc(v.c1)}"><span>SKRYU</span></div>
           <h3>${esc(v.title)}</h3><p>${esc(v.note)}</p>
         </a>`).join('')}</div>`;
     },
@@ -167,7 +177,7 @@
       return `<div class="goods">${DATA.goods.slice(0, limit).map((g) => {
         const badge = g.badge ? `<span class="badge${g.badge === 'SOLD OUT' ? ' is-soldout' : ''}">${esc(g.badge)}</span>` : '';
         return `
-          <a class="product" href="#">
+          <a class="product" href="${esc(DATA.news[0].url)}" target="_blank" rel="noopener">
             <div class="pic">${goodsSvg(g.kind)}${badge}</div>
             <h3>${esc(g.name)}</h3><p class="price">${yen(g.price)}<small style="font-size:11px"> (税込)</small></p>
           </a>`;
@@ -250,8 +260,8 @@
       form.outerHTML = `
         <div class="form-done">
           <h2 class="display">THANK YOU</h2>
-          <p>お問い合わせを受け付けました。担当者より順次ご連絡いたします。</p>
-          <p style="margin-top:12px;font-size:12px;color:var(--gray)">※ モックのため、実際には送信されていません。</p>
+          <p>（デザイン確認用の完了画面です）</p>
+          <p style="margin-top:12px;font-size:12px;color:var(--gray)">※ 非公式のリデザイン案のため、入力内容はどこにも送信されていません。<br>実際のお問い合わせは<a href="${esc(DATA.officialContact)}" target="_blank" rel="noopener" style="text-decoration:underline">公式サイトのお問い合わせフォーム</a>からお願いします。</p>
         </div>`;
     });
   }

@@ -1,4 +1,4 @@
-/* SCREW Official Site（モック）共通スタイル */
+/* SKRYU 公式サイト 非公式リデザイン案 共通スタイル */
 :root {
   --black: #0b0b0b;
   --paper: #ecebe6;
@@ -20,6 +20,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .wrap { max-width: 1280px; margin: 0 auto; padding: 0 var(--pad); }
 .display { font-family: var(--display); font-weight: 400; letter-spacing: .01em; line-height: .9; text-transform: uppercase; }
+
+/* ---------- 非公式表記（全ページ下部に固定） ---------- */
+:root { --bar: 34px; }
+body { padding-bottom: var(--bar); }
+.unofficial {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; min-height: var(--bar);
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 6px var(--pad); background: var(--paper); color: var(--black); font-size: 11px; line-height: 1.5;
+}
+.unofficial b { letter-spacing: .14em; }
+.unofficial a { white-space: nowrap; text-decoration: underline; font-weight: 700; }
+@media (max-width: 720px) { :root { --bar: 72px; } .unofficial span { font-size: 10px; } }
 
 /* ---------- Header ---------- */
 .header {
@@ -58,7 +70,7 @@ body.is-menu-open .menu-btn span:nth-child(2) { top: 19px; transform: rotate(-45
 }
 
 /* ---------- Hero（トップ） ---------- */
-.hero { position: relative; height: 100svh; min-height: 560px; overflow: hidden; display: grid; align-items: end; }
+.hero { position: relative; height: calc(100svh - var(--bar)); min-height: 560px; overflow: hidden; display: grid; align-items: end; }
 .hero-bg { position: absolute; inset: 0; background: radial-gradient(circle at 70% 40%, #3a1b14 0, transparent 55%), var(--black); }
 .hero-spiral { position: absolute; width: 160vmax; height: 160vmax; left: 50%; top: 45%; translate: -50% -50%; opacity: .5; animation: spin 90s linear infinite; }
 .hero-inner { position: relative; padding: 0 var(--pad) clamp(88px, 12vh, 140px); }
