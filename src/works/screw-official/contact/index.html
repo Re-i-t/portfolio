@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CONTACT | SCREW Official Site</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body data-root="../" data-page="contact">
+<div data-render="header"></div>
+<main>
+  <div class="wrap page-head">
+    <h1 class="display">Contact</h1>
+    <p>出演・取材・楽曲制作などのお問い合わせ</p>
+  </div>
+  <div class="wrap page-body">
+    <div class="contact">
+      <div class="contact-side">
+        <p>お問い合わせはフォームより承っております。内容を確認のうえ、担当者より3営業日以内にご連絡いたします。</p>
+        <dl>
+          <div><dt>BOOKING</dt><dd>ライブ・イベント出演のご依頼</dd></div>
+          <div><dt>MEDIA</dt><dd>取材・インタビュー・番組出演のご依頼</dd></div>
+          <div><dt>MUSIC</dt><dd>楽曲提供・客演・タイアップのご相談</dd></div>
+        </dl>
+        <p style="margin-top:32px;font-size:12px">※ ファンレター・プレゼントは受け付けておりません。<br>※ グッズの配送に関するお問い合わせはオンラインストアへ。</p>
+      </div>
+
+      <form class="form" data-contact-form novalidate>
+        <div class="field">
+          <label for="f-type">お問い合わせ種別<span class="req">REQUIRED</span></label>
+          <select id="f-type" name="type" required>
+            <option value="">選択してください</option>
+            <option>ライブ・イベント出演のご依頼</option>
+            <option>取材・メディア出演のご依頼</option>
+            <option>楽曲提供・客演・タイアップのご相談</option>
+            <option>その他</option>
+          </select>
+          <p class="error">種別を選択してください</p>
+        </div>
+        <div class="field">
+          <label for="f-name">お名前<span class="req">REQUIRED</span></label>
+          <input id="f-name" name="name" type="text" autocomplete="name" required>
+          <p class="error">お名前を入力してください</p>
+        </div>
+        <div class="field">
+          <label for="f-company">会社名・団体名</label>
+          <input id="f-company" name="company" type="text" autocomplete="organization">
+        </div>
+        <div class="field">
+          <label for="f-email">メールアドレス<span class="req">REQUIRED</span></label>
+          <input id="f-email" name="email" type="email" autocomplete="email" required>
+          <p class="error">正しいメールアドレスを入力してください</p>
+        </div>
+        <div class="field">
+          <label for="f-body">お問い合わせ内容<span class="req">REQUIRED</span></label>
+          <textarea id="f-body" name="body" required placeholder="日時・場所・ご予算など、わかる範囲でご記入ください"></textarea>
+          <p class="error">お問い合わせ内容を入力してください</p>
+        </div>
+        <label class="agree"><input type="checkbox" name="agree">プライバシーポリシーに同意する</label>
+        <p data-agree-error hidden style="color:var(--red);font-size:12px;margin-top:-16px">プライバシーポリシーへの同意が必要です</p>
+        <div><button class="btn is-red" type="submit">SEND →</button></div>
+      </form>
+    </div>
+  </div>
+</main>
+<div data-render="footer"></div>
+<script src="../assets/data.js"></script>
+<script src="../assets/main.js"></script>
+</body>
+</html>

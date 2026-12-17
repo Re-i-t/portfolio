@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCREW Official Site</title>
+<meta name="description" content="ラッパー SCREW のオフィシャルサイト（モック）">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+JP:wght@400;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-root="./" data-page="top">
+<div data-render="header"></div>
+
+<main>
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <svg class="hero-spiral" viewBox="0 0 1000 1000" data-spiral aria-hidden="true"></svg>
+    <p class="hero-kana">スクリュー</p>
+    <div class="hero-inner">
+      <h1 class="hero-title display">Screw</h1>
+      <div class="hero-copy">
+        <p><strong>回り続けることでしか、前に進めない。</strong></p>
+        <p>1st ALBUM『螺旋 -RASEN-』2026.12.24 RELEASE</p>
+      </div>
+    </div>
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>NEW ALBUM 螺旋 -RASEN- 2026.12.24 OUT</span><span>●</span>
+        <span>ONE-MAN TOUR 2027 "TIGHTEN UP"</span><span>●</span>
+        <span>NEW ALBUM 螺旋 -RASEN- 2026.12.24 OUT</span><span>●</span>
+        <span>ONE-MAN TOUR 2027 "TIGHTEN UP"</span><span>●</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section reveal" style="border-top:0">
+    <div class="wrap" data-render="feature"></div>
+  </section>
+
+  <section class="section reveal">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="display"><span class="num">01</span>News</h2>
+        <a class="more" href="news/">VIEW ALL</a>
+      </div>
+      <div data-render="news" data-limit="3"></div>
+    </div>
+  </section>
+
+  <section class="section reveal">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="display"><span class="num">02</span>Music</h2>
+        <a class="more" href="music/">DISCOGRAPHY</a>
+      </div>
+      <div data-render="releases" data-limit="4"></div>
+    </div>
+  </section>
+
+  <section class="section reveal">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="display"><span class="num">03</span>Live</h2>
+        <a class="more" href="live/">SCHEDULE</a>
+      </div>
+      <div data-render="lives" data-key></div>
+    </div>
+  </section>
+
+  <section class="section reveal">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="display"><span class="num">04</span>Video</h2>
+        <a class="more" href="video/">VIEW ALL</a>
+      </div>
+      <div data-render="videos" data-limit="2"></div>
+    </div>
+  </section>
+
+  <section class="section reveal">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="display"><span class="num">05</span>Goods</h2>
+        <a class="more" href="goods/">ONLINE STORE</a>
+      </div>
+      <div data-render="goods" data-limit="4"></div>
+    </div>
+  </section>
+
+  <section class="section reveal">
+    <div class="wrap">
+      <div class="tour-key" style="margin:0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:24px">
+        <div>
+          <small>CONTACT</small>
+          <p class="display">Booking / Media</p>
+          <p>ライブ出演・取材・楽曲制作のご依頼はこちら</p>
+        </div>
+        <a class="btn" style="border-color:#0b0b0b" href="contact/">CONTACT US →</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div data-render="footer"></div>
+<script src="assets/data.js"></script>
+<script src="assets/main.js"></script>
+</body>
+</html>
