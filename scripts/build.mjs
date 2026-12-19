@@ -2,7 +2,8 @@
 //
 //  1. src/ を dist/ にコピー
 //  2. works/ 配下のフォルダを読み取り、トップページとビューアに作品データを埋め込む
-//  3. HTML をすべて AES-256-GCM で暗号化し、パスワード入力画面に置き換える
+//  3. 競馬データ（secret/keiba/data/*.csv）を JSON にして競馬ページに埋め込む（CSV 自体は公開しない）
+//  4. HTML をすべて AES-256-GCM で暗号化し、パスワード入力画面に置き換える
 //
 //  パスワードは環境変数で渡す：SITE_PASSWORD（サイト全体）/ SECRET_PASSWORD（隠しページ）
 
@@ -19,6 +20,8 @@ const LOCK_TEMPLATE = path.join(ROOT, 'scripts', 'lock.html');
 
 const PBKDF2_ITERATIONS = 600_000;
 const DATA_PLACEHOLDER = '<!--WORKS_DATA-->';
+const KEIBA_PLACEHOLDER = '<!--KEIBA_DATA-->';
+const KEIBA_DATA_DIR = path.join(SRC, 'secret', 'keiba', 'data');
 const THUMB_NAMES = ['thumb.webp', 'thumb.png', 'thumb.jpg', 'thumb.jpeg'];
 
 const IS_CI = Boolean(process.env.CI);
@@ -42,6 +45,8 @@ const REALMS = [
 ];
 
 function shouldPublish(srcPath) {
+  // 競馬データは平文のまま置くと誰でも読めてしまうので、HTML に埋め込むだけで配らない
+  if (srcPath === KEIBA_DATA_DIR || srcPath.startsWith(KEIBA_DATA_DIR + path.sep)) return false;
   const name = path.basename(srcPath);
   return name !== 'meta.json' && !name.startsWith('_') && name !== '.DS_Store';
 }
@@ -103,10 +108,58 @@ async function collectWorks(worksAbs) {
     .sort((a, b) => b.order - a.order || b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
 }
 
+// JSON 内の "<" をエスケープして </script> での途中終了を防ぐ
+const toScriptJson = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
+
 function injectWorks(html, works) {
-  // JSON 内の "<" をエスケープして </script> での途中終了を防ぐ
-  const json = JSON.stringify(works).replace(/</g, '\\u003c');
-  return html.replace(DATA_PLACEHOLDER, `<script>window.__WORKS__=${json};</script>`);
+  return html.replace(DATA_PLACEHOLDER, () => `<script>window.__WORKS__=${toScriptJson(works)};</script>`);
+}
+
+// RFC 4180 形式の CSV を行の配列にする（"..." 内のカンマ・改行・"" に対応）
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let quoted = false;
+  const src = text.replace(/^\uFEFF/, '');
+  for (let i = 0; i < src.length; i += 1) {
+    const c = src[i];
+    if (quoted) {
+      if (c === '"' && src[i + 1] === '"') { field += '"'; i += 1; }
+      else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && src[i + 1] === '\n') i += 1;
+      row.push(field); rows.push(row); row = []; field = '';
+    } else field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter((r) => r.some((v) => v.trim() !== ''));
+}
+
+// data/<table>.csv をすべて読み、{ table: [{列名: 値}, ...] } にまとめる
+async function collectKeibaData() {
+  if (!existsSync(KEIBA_DATA_DIR)) return null;
+  const files = (await readdir(KEIBA_DATA_DIR)).filter((f) => f.endsWith('.csv')).sort();
+  const data = {};
+  for (const file of files) {
+    const [header = [], ...body] = parseCsv(await readFile(path.join(KEIBA_DATA_DIR, file), 'utf8'));
+    const keys = header.map((h) => h.trim());
+    data[file.replace(/\.csv$/, '')] = body.map((cells, line) => {
+      if (cells.length > keys.length) {
+        console.warn(`⚠ keiba/data/${file} ${line + 2}行目：列が多すぎます（値にカンマが入っていませんか）`);
+      }
+      return Object.fromEntries(keys.map((k, i) => [k, (cells[i] ?? '').trim()]));
+    });
+  }
+  return data;
+}
+
+function injectKeiba(html, keiba) {
+  if (!html.includes(KEIBA_PLACEHOLDER)) return html;
+  return html.replace(KEIBA_PLACEHOLDER, () => `<script>window.__KEIBA__=${toScriptJson(keiba ?? {})};</script>`);
 }
 
 function encrypt(plaintext, key) {
@@ -116,7 +169,7 @@ function encrypt(plaintext, key) {
   return { iv: iv.toString('base64'), data: body.toString('base64') };
 }
 
-async function buildRealm(realm, lockTemplate) {
+async function buildRealm(realm, lockTemplate, keiba) {
   const realmAbs = path.join(DIST, realm.dir);
   const excludeAbs = realm.exclude.map((d) => path.join(DIST, d));
   const works = await collectWorks(path.join(SRC, realm.worksDir));
@@ -127,7 +180,7 @@ async function buildRealm(realm, lockTemplate) {
 
   await Promise.all(
     files.map(async (file) => {
-      const html = injectWorks(await readFile(file, 'utf8'), works);
+      const html = injectKeiba(injectWorks(await readFile(file, 'utf8'), works), keiba);
       const payload = {
         realm: realm.id,
         salt: salt.toString('base64'),
@@ -153,8 +206,13 @@ async function main() {
   await writeFile(path.join(DIST, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 
   const lockTemplate = await readFile(LOCK_TEMPLATE, 'utf8');
+  const keiba = await collectKeibaData();
+  if (keiba) {
+    const counts = Object.entries(keiba).map(([k, v]) => `${k} ${v.length}`).join(' / ');
+    console.log(`✔ 競馬データ：${counts}`);
+  }
   for (const realm of REALMS) {
-    await buildRealm(realm, lockTemplate);
+    await buildRealm(realm, lockTemplate, keiba);
   }
   console.log('✔ ビルド完了 → dist/');
 }

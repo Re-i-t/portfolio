@@ -87,6 +87,18 @@ URL は `https://<ユーザー名>.github.io/<リポジトリ名>/` です。
 - フォルダ名を `_` で始めると下書き扱いで公開されません
 - サンプル作品（`sample-coffee-lp` / `sample-saas-lp` / `secret/works/sample-private`）は確認用なので、不要になったら削除してください
 
+### 隠しページの構成
+
+隠しページ（`/secret/`）にログインすると、まずメニューが出て、見るページを選びます。
+
+| ページ | 場所 |
+|---|---|
+| 競馬予想 | `src/secret/keiba/`（データは `data/*.csv`。記録ルールは `src/secret/keiba/data/README.md`） |
+| TOEIC 対策 | `src/secret/toeic/` |
+| Private Works（作品一覧） | `src/secret/gallery.html` |
+
+ページを増やすときは `src/secret/index.html` にカードを1枚足してください。
+
 ### 隠しページに作品を追加する
 
 同じ要領で `src/secret/works/` の中にフォルダを追加します。
