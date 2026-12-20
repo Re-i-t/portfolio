@@ -10,7 +10,23 @@
  */
 
 const RACE_SHEET = 'レース記録';
-const COLS = ['着', '枠', '馬', '馬名', '結果コメント', '人気', '騎手', '上がり', '通過', '脚質', '不利', '注目', '出典'];
+// レース枠の表の列（期待値＝予想勝率(%)×オッズ、評価＝着差から自動）
+const COLS = ['着', '枠', '馬', '馬名', '結果コメント', 'タイム', '着差', '評価', '人気', 'オッズ', '予想勝率', '期待値',
+  '騎手', '上がり', '通過', '脚質', '不利', '注目', '出典'];
+const COL_WIDTHS = { 着: 40, 枠: 40, 馬: 40, 馬名: 130, 結果コメント: 360, タイム: 60, 着差: 50, 評価: 95, 人気: 45, オッズ: 55, 予想勝率: 70, 期待値: 60,
+  騎手: 80, 上がり: 50, 通過: 80, 脚質: 45, 不利: 40, 注目: 45, 出典: 140 };
+// 着差（1着とのタイム差・秒）→ 評価
+function evalMargin_(v) {
+  const s = String(v === undefined || v === null ? '' : v).normalize('NFKC').trim();
+  if (s === '') return '';
+  const m = Number(s.replace(/[^\d.\-]/g, ''));
+  if (!isFinite(m)) return '';
+  return m <= 0.05 ? '勝ちに等しい' : m <= 0.35 ? '惜しい競馬' : '大きく離される';
+}
+// 予想ルール：天気・馬場に応じたコースの補正や、軽視する不利など（予想ページが読んで計算に使う）
+const RULE_SHEET = '予想ルール';
+const RULE_COLS = ['種類', '競馬場', '芝ダ', '距離', '天候', '馬場状態', '内外', '前後', 'キーワード', '内容', '有効', '出典'];
+const RULE_WIDTHS = [110, 60, 45, 70, 60, 70, 45, 45, 120, 380, 45, 140];
 const LABELS = ['日付', 'R', '頭数', 'メモ'];
 // 結果コメント列の上の3行に「項目名：値」で書く項目
 const LINES = [['開催', '競馬場', '天候', '馬場状態', '発走'], ['レース名', '条件', '格'], ['コース', 'ペース', '出典']];
@@ -20,15 +36,17 @@ const VENUES = ['札幌', '函館', '福島', '新潟', '東京', '中山', '中
 const BORDER = '#bdbdbd';
 // 馬別記録：1行＝ある馬が、あるレースで走った記録（気になる馬の過去走だけを書く用）
 const HORSE_SHEET = '馬別記録';
-const HORSE_COLS = ['馬名', '日付', '競馬場', 'R', 'レース名', '格', 'コース', '馬場状態', '天候', '頭数', '着', '枠', '馬番', '人気', '騎手',
+const HORSE_COLS = ['馬名', '日付', '競馬場', 'R', 'レース名', '格', 'コース', '馬場状態', '天候', '頭数', '着', 'タイム', '着差', '評価', '枠', '馬番', '人気', '騎手',
   '上がり', '通過', '脚質', '不利', '注目', '結果コメント', '出典'];
-const HORSE_WIDTHS = [130, 90, 60, 40, 140, 45, 130, 70, 50, 45, 40, 40, 45, 45, 80, 50, 80, 45, 40, 45, 360, 140];
+const HORSE_WIDTHS = [130, 90, 60, 40, 140, 45, 130, 70, 50, 45, 40, 60, 50, 95, 40, 45, 45, 80, 50, 80, 45, 40, 45, 360, 140];
 
 // ---------------- メニュー ----------------
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('競馬')
     .addItem('レース枠を追加', 'menuAddRaceBlock')
     .addItem('馬別記録シートを開く（なければ作る）', 'menuHorseSheet')
+    .addItem('予想ルールシートを開く（なければ作る）', 'menuRuleSheet')
+    .addItem('使い方・表を最新にする', 'writeGuide')
     .addSeparator()
     .addItem('初期設定（鍵の発行・確認）', 'setup')
     .addToUi();
@@ -86,6 +104,235 @@ function horseSheet_() {
   return sh;
 }
 
+// 馬別記録の列を最新にする（中身が空なら作り直し、記録があれば足りない列を右端に足す）
+function upgradeHorseSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  const sh = ss.getSheetByName(HORSE_SHEET);
+  if (!sh) return horseSheet_();
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(baseName_);
+  const missing = HORSE_COLS.filter((c) => !head.includes(c));
+  if (!missing.length) return sh;
+  if (sh.getLastRow() <= 1) {
+    ss.deleteSheet(sh);
+    return horseSheet_();
+  }
+  const start = head.filter(Boolean).length + 1;
+  sh.getRange(1, start, 1, missing.length).setValues([missing]).setFontWeight('bold').setBackground('#e5f3e8').setHorizontalAlignment('center');
+  return sh;
+}
+
+// 予想ルール：あとから決める予想の決まりごと（天気・馬場ごとのコースの補正、軽視する不利など）
+function menuRuleSheet() {
+  const sh = ruleSheet_();
+  SpreadsheetApp.getActive().setActiveSheet(sh);
+  sh.setActiveRange(sh.getRange(Math.max(2, sh.getLastRow() + 1), 1));
+}
+function ruleSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(RULE_SHEET);
+  if (sh) return sh;
+  sh = ss.insertSheet(RULE_SHEET, ss.getSheets().length);
+  sh.getRange(1, 1, 1, RULE_COLS.length).setValues([RULE_COLS])
+    .setFontWeight('bold').setBackground('#fff0ea').setHorizontalAlignment('center');
+  sh.setFrozenRows(1);
+  RULE_WIDTHS.forEach((w, i) => sh.setColumnWidth(i + 1, w));
+  const col = (name) => RULE_COLS.indexOf(name) + 1;
+  const rows = sh.getMaxRows() - 1;
+  sh.getRange(2, col('内容'), rows, 1).setWrap(true);
+  const list = (name, items) => sh.getRange(2, col(name), rows, 1).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(items, true).setAllowInvalid(true).build());
+  list('種類', ['コース補正', '不利の扱い', 'その他']);
+  list('競馬場', VENUES);
+  list('芝ダ', ['芝', 'ダ']);
+  list('天候', ['晴', '曇', '雨', '小雨', '雪']);
+  list('馬場状態', ['良', '稍重', '重', '不良', '道悪']);
+  list('有効', ['○', '×']);
+  return sh;
+}
+
+// 手で「着差」を書いたら、同じ行の「評価」を自動で入れる（馬別記録）
+function onEdit(e) {
+  try {
+    const sh = e.range.getSheet();
+    if (sh.getName() !== HORSE_SHEET || e.range.getRow() < 2) return;
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(baseName_);
+    const m = head.indexOf('着差') + 1, ev = head.indexOf('評価') + 1;
+    if (!m || !ev || e.range.getColumn() > m || e.range.getLastColumn() < m) return;
+    for (let r = e.range.getRow(); r <= e.range.getLastRow(); r += 1) {
+      sh.getRange(r, ev).setValue(evalMargin_(sh.getRange(r, m).getValue()));
+    }
+  } catch (_) { /* 何もしない */ }
+}
+
+// ---------------- 使い方（初心者向け） ----------------
+// 種類：t=タイトル h=見出し p=本文 e=例 w=注意 空=すき間
+const GUIDE = [
+  ['t', '競馬ノートの使い方（はじめての方へ）'],
+  ['p', 'ここに書いた記録を、予想ページが読んで点数をつけます。書いたら予想ページを開き直すだけで反映されます。'],
+  ['p', '書き方に迷ったら、Claude に「〇〇を記録して」と頼めば代わりに書きます。'],
+  [''],
+  ['h', '① ふだんの流れ'],
+  ['p', '1. 予想したいレースが決まったら　→「レース記録」に出走表を書く（着は空欄のまま）'],
+  ['p', '2. 出走馬の過去のレースを調べたら　→「馬別記録」にその馬のことを書く'],
+  ['p', '3. YouTube や予想サイトを見たら　→「予想家」に印（◎○▲）を書く'],
+  ['p', '4. レースが終わったら　→「レース記録」の同じ枠に、着順と感想を書き足す'],
+  [''],
+  ['h', '② どのシートに書く？（迷ったらここを見る）'],
+  ['p', 'レース1つを、出走馬まとめて記録したい　　　　　→ レース記録'],
+  ['p', 'ある馬の過去のレースを、その馬のことだけ書きたい　→ 馬別記録'],
+  ['p', 'その日の馬場の様子（内が伸びた・前が残った）　　→ 馬場傾向'],
+  ['p', 'その競馬場・コースの、いつもの特徴　　　　　　　→ コース特性'],
+  ['p', 'その馬の得意・不得意（距離・脚質・道悪など）　　→ 馬メモ'],
+  ['p', 'YouTuber や予想家の予想　　　　　　　　　　　　→ 予想家'],
+  ['p', 'それ以外の気づき（騎手・厩舎・血統など）　　　　→ メモ'],
+  ['p', '予想のときに必ず考える決まりごと（雨の日の癖など）→ 予想ルール'],
+  [''],
+  ['h', '③ レース記録　…　1レースを1つの「枠」で書く'],
+  ['p', '・枠の作り方：上のメニュー「競馬 → レース枠を追加」を押すと、一番下に空の枠ができます'],
+  ['p', '・左の灰色の文字（日付・R・頭数・メモ・着）は目印です。消さずに、その右のマスに書きます'],
+  ['p', '・日付は 2026/12/21 の形、R は何レース目か（11 など）、頭数は出走する頭数'],
+  ['p', '・右側の長いマスには「項目名：値」で書きます。項目と項目の間は空白を1つ'],
+  ['e', '例）開催：5回中山6日目　競馬場：中山　馬場状態：良'],
+  ['e', '例）レース名：朝日杯フューチュリティステークス　格：G1'],
+  ['e', '例）コース：芝1600m 外回り'],
+  ['p', '・下の表は1行に1頭。着（何着か）・枠・馬（馬番）・馬名・結果コメント（レースを見た感想）'],
+  ['p', '・まだ走っていないレースは「着」を空欄に。これで予想ページの予想対象になります'],
+  ['p', '・不利：出遅れや進路をふさがれる等で、着順より強かったと思うなら「1」'],
+  ['p', '・注目：次のレースでも注目したいなら ★ を1〜3個'],
+  ['p', '・右の 人気・騎手・上がり・通過・脚質 は、分かる所だけでOK'],
+  ['p', '・終わったレースは タイム（例 2:31.5）と 着差（1着とのタイム差。例 0.3）も書くと、評価が自動で入ります'],
+  [''],
+  ['h', '③-2 期待値（買う価値があるか）の出し方'],
+  ['p', '・これから走るレースの枠に「オッズ」と「予想勝率」を書くと、「期待値」が自動で計算されます'],
+  ['p', '・期待値 ＝ 予想勝率（%）× オッズ。100 を超えると「買う価値あり」の目安です'],
+  ['e', '例）勝率 30% でオッズ 2.2倍 → 30 × 2.2 ＝ 期待値 66（買う価値は低め）'],
+  ['p', '・予想勝率は、全頭の合計がちょうど 100% になるように割り振ります（枠の右上「勝率合計」で確認できます）'],
+  ['e', '目安（10頭立て・大本命がいる時）：1番人気 50%　2番人気 20%　3番人気 15%　4番人気 10%　5〜10番人気 合わせて5%（各1%前後）'],
+  ['p', '・予想勝率を空欄にすると、予想ページが点数から自動で割り振ります（書いた馬はその数字を優先）'],
+  [''],
+  ['h', '③-3 着差の評価（自動で入ります）'],
+  ['p', '・着差 0.0（1着、またはハナ差など） → 勝ちに等しい'],
+  ['p', '・着差 0.1〜0.3 → 惜しい競馬'],
+  ['p', '・着差 0.4以上 → 大きく離される'],
+  [''],
+  ['h', '④ 馬別記録　…　1行＝1頭が1つのレースで走った記録'],
+  ['p', '・気になる馬の過去のレースを、その馬のことだけ書くときに使います'],
+  ['p', '・最低限これだけ：馬名・日付・競馬場・レース名・着'],
+  ['p', '・余裕があれば：コース（芝1600m など）・馬場状態・人気・騎手・脚質・結果コメント'],
+  ['p', '・R が分からなければ空欄でOK（レース名で見分けます）'],
+  ['p', '・3レース分なら3行。同じレースの他の馬も書きたいときは、馬名を変えて行を足すだけ'],
+  ['e', '例）馬名：ドウデュース　日付：2023/11/26　競馬場：東京　レース名：ジャパンカップ　コース：芝2400m　着：4　結果コメント：直線しぶとく伸びた'],
+  [''],
+  ['h', '⑤ 馬場傾向　…　1行＝ある日の、ある競馬場の馬場'],
+  ['p', '・日付・競馬場・芝ダ（芝 か ダ）・馬場状態（良/稍重/重/不良）を書く'],
+  ['p', '・内外：内側を走った馬が有利なら ＋、外側が有利なら −（−2〜＋2）。ふつうなら 0'],
+  ['p', '・前後：前にいた馬（逃げ・先行）が有利なら ＋、後ろから来た馬（差し・追込）が有利なら −'],
+  ['p', '・メモ：「内ラチ沿いがよく伸びた」など、見たままでOK'],
+  ['p', '・予想では、この日の馬場傾向がいちばん優先されます'],
+  [''],
+  ['h', '⑥ コース特性　…　1行＝1コースのいつもの特徴'],
+  ['p', '・主要なコースは最初から入れてあります。新しく知ったことだけ書き足せばOK'],
+  ['p', '・距離を空欄にすると、その競馬場全体の特徴として使われます'],
+  ['p', '・内外・前後の数字の意味は「馬場傾向」と同じです'],
+  [''],
+  ['h', '⑦ 馬メモ　…　1行＝1頭の「こういう馬」という情報'],
+  ['p', '・馬名・脚質（逃/先/差/追）・得意距離（1600-2000 のように）・馬場適性（道悪◎ など）・メモ'],
+  ['p', '・レースの結果ではなく、その馬の性質を書きます（結果は レース記録 か 馬別記録 へ）'],
+  [''],
+  ['h', '⑧ 予想家　…　1行＝1人の予想家が1頭につけた印'],
+  ['p', '・日付・競馬場・R・レース名・予想家（名前）・URL・馬名・印（◎○▲△☆）・コメント'],
+  ['p', '・1人が3頭に印をつけていたら3行。◎と○だけでもOK'],
+  [''],
+  ['h', '⑨ メモ　…　どこにも入らない気づき'],
+  ['p', '・日付・分類（騎手／厩舎／血統 など）・対象（名前）・メモ'],
+  [''],
+  ['h', '⑨-2 予想ルール　…　予想のときに必ず考える「決まりごと」'],
+  ['p', '・コース補正：「雨の日の中山芝は外が伸びる」のように、天候や馬場で変わるコースの癖。条件と 内外・前後 の数字を書く'],
+  ['p', '・不利の扱い：「出遅れは軽視（不利として割り引かない）」のように。キーワードに 出遅れ などの言葉を書く'],
+  ['p', '・その他：上に入らない決まりごと。予想ページの画面に「適用中のルール」として表示されます'],
+  ['p', '・空欄の条件は「どれでもOK」の意味。有効を × にすると一時的に使わなくなります'],
+  ['e', '例）種類：コース補正　競馬場：中山　芝ダ：芝　天候：雨　内外：-1　内容：雨の日は外差しが決まりやすい'],
+  [''],
+  ['h', '⑩ 守ってほしいこと'],
+  ['w', '・シートの名前と、各シートの1行目（見出し）は変えない（予想ページがこの名前で読み取ります）'],
+  ['w', '・日付は 2026/12/21 の形で書く'],
+  ['w', '・馬名は毎回同じ書き方にそろえる（カタカナ・全角）'],
+  ['w', '・間違えたら上書きでOK。行を消す必要はありません'],
+  [''],
+  ['p', '各シートの見出しのマスにマウスを乗せると、その列の書き方メモが出ます。'],
+];
+
+// 各シートの見出しに付けるメモ（列名 → 書き方）
+const HEADER_NOTES = {
+  '馬別記録': {
+    '馬名': '馬の名前。毎回同じ書き方に（カタカナ・全角）\n1行＝この馬が1つのレースで走った記録',
+    '日付': 'レースの日。例）2026/12/21', '競馬場': '例）中山（一覧から選べます）', 'R': '何レース目か。例）11\n分からなければ空欄でOK',
+    'レース名': '例）朝日杯フューチュリティステークス', '格': 'G1・G2・G3・OP など（一覧から選べます）', 'コース': '例）芝1600m 外回り／ダ1800m',
+    '馬場状態': '良・稍重・重・不良', '着': '何着だったか。まだ走っていなければ空欄', '人気': '何番人気か',
+    'タイム': '走破タイム。例）1:33.5', '着差': '1着とのタイム差（秒）。例）0.3\n1着なら 0（2着との差をマイナスで書いてもOK）', '評価': '着差を書くと自動で入ります', '脚質': '逃・先・差・追（逃げ・先行・差し・追込）',
+    '不利': '不利があり、着順より強かったと思うなら 1', '注目': '次も注目したいなら ★〜★★★', '結果コメント': 'レースを見た感想。この馬のことだけでOK', '出典': 'どこで見た情報か（動画名・サイト名など）',
+  },
+  '馬場傾向': {
+    '日付': '例）2026/12/21', '競馬場': '例）中山', '芝ダ': '芝 か ダ', '馬場状態': '良・稍重・重・不良',
+    '内外': '内が有利なら ＋1〜＋2、外が有利なら −1〜−2、ふつうは 0', '前後': '逃げ・先行が有利なら ＋、差し・追込が有利なら −、ふつうは 0',
+    'メモ': '見たままでOK。例）内ラチ沿いがよく伸びた',
+  },
+  'コース特性': {
+    '競馬場': '例）中山', '芝ダ': '芝 か ダ', '距離': '例）1600\n空欄なら競馬場全体の特徴', '内外': '内枠が有利なら ＋、外枠が有利なら −', '前後': '逃げ・先行が有利なら ＋、差し・追込が有利なら −', '特徴': 'そのコースのいつもの特徴',
+  },
+  '馬メモ': {
+    '馬名': '馬の名前（1頭1行）', '脚質': '逃・先・差・追', '得意距離': '例）1600-2000', '馬場適性': '例）道悪◎ ／ 良馬場向き', 'メモ': 'その馬の性質。結果は レース記録・馬別記録 へ',
+  },
+  '予想家': {
+    '日付': 'レースの日', 'R': '何レース目か', '予想家': '予想した人の名前（YouTuber名など）', 'URL': '動画やページのURL', '馬名': '印をつけた馬', '印': '◎ ○ ▲ △ ☆ など', 'コメント': 'その馬を推す理由を短く',
+  },
+  'メモ': { '分類': '騎手／厩舎／血統 など', '対象': '誰・何についてのメモか', 'メモ': '自由に' },
+  '予想ルール': {
+    '種類': 'コース補正／不利の扱い／その他', '競馬場': '空欄ならどこでも', '芝ダ': '空欄ならどちらでも', '距離': '例）1600 や 1600-2000。空欄ならどれでも',
+    '天候': '例）雨。空欄ならどれでも', '馬場状態': '良・稍重・重・不良、または 道悪（稍重〜不良）', '内外': 'コース補正：内が有利になるなら ＋、外なら −',
+    '前後': 'コース補正：前が有利になるなら ＋、差しなら −', 'キーワード': '不利の扱い：軽視する不利の言葉（例 出遅れ）。結果コメントにこの言葉がある不利は割り引かない',
+    '内容': 'ルールの説明（画面にも表示）', '有効': '○ で使う／× で使わない（空欄は使う）',
+  },
+};
+
+function writeGuide() {
+  const ss = SpreadsheetApp.getActive();
+  // 表を最新の形に（レース枠の列・馬別記録の列・予想ルールシート）
+  const upgraded = upgradeBlocks_();
+  upgradeHorseSheet_();
+  ruleSheet_();
+  const sh = ss.getSheetByName('使い方') || ss.insertSheet('使い方', 0);
+  sh.clear();
+  sh.clearNotes();
+  sh.setColumnWidth(1, 900);
+  sh.setHiddenGridlines(true);
+  GUIDE.forEach((g, i) => {
+    const r = sh.getRange(i + 1, 1);
+    r.setValue(g[1] || '').setWrap(true).setVerticalAlignment('middle').setFontSize(11).setFontColor('#2e3a31');
+    if (g[0] === 't') r.setFontSize(16).setFontWeight('bold').setFontColor('#2f8550');
+    if (g[0] === 'h') r.setFontSize(12).setFontWeight('bold').setFontColor('#ffffff').setBackground('#47a26a');
+    if (g[0] === 'e') r.setFontColor('#d66e53').setBackground('#fff0ea');
+    if (g[0] === 'w') r.setBackground('#fff7dc');
+    sh.setRowHeight(i + 1, g[0] === 't' ? 36 : g[0] ? 24 : 10);
+  });
+  ss.setActiveSheet(sh);
+  ss.moveActiveSheet(1);
+  // 各シートの見出しにメモ
+  let notes = 0;
+  Object.keys(HEADER_NOTES).forEach((name) => {
+    const t = name === HORSE_SHEET ? horseSheet_() : ss.getSheetByName(name);
+    if (!t || t.getLastColumn() < 1) return;
+    const head = t.getRange(1, 1, 1, t.getLastColumn()).getDisplayValues()[0].map(baseName_);
+    Object.keys(HEADER_NOTES[name]).forEach((col) => {
+      const i = head.indexOf(col);
+      if (i >= 0) { t.getRange(1, i + 1).setNote(HEADER_NOTES[name][col]); notes += 1; }
+    });
+  });
+  const rs = ss.getSheetByName(RACE_SHEET);
+  if (rs) rs.getRange(1, 1).setNote('1レース＝1つの枠。新しい枠はメニュー「競馬 → レース枠を追加」で作れます。\n書き方はシート「使い方」の③を見てください。');
+  return { ok: true, lines: GUIDE.length, notes, upgradedBlocks: upgraded };
+}
+
 // ---------------- 読み取り ----------------
 function doGet(e) {
   const key = (e && e.parameter && e.parameter.key) || '';
@@ -108,6 +355,7 @@ function doPost(e) {
   try {
     if (body.action === 'race') return json_(upsertRace_(body.race || {}, body.horses || []));
     if (body.action === 'rows') return json_(upsertRows_(body.sheet, body.rows || [], body.keys || []));
+    if (body.action === 'guide') return json_(writeGuide());
     return json_({ ok: false, error: 'action は race か rows を指定してください' });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
@@ -149,6 +397,15 @@ function upsertRace_(race, horses) {
 
   // 馬の行
   if (block.head === undefined) throw new Error('このブロックに「着」で始まる見出し行がありません');
+  const header = values[block.head].map((c) => baseName_(c));
+  while (header.length && !header[header.length - 1]) header.pop();
+  const missing = Object.keys(Object.assign({}, ...horses)).filter((k) => !header.includes(k) && COLS.includes(k));
+  if (missing.length) {
+    // 古い形の枠なら、今の列の並びに組み直してからもう一度
+    if (race.__upgraded) throw new Error(`このレース枠に ${missing.join('・')} の列を作れませんでした`);
+    upgradeBlocks_();
+    return upsertRace_(Object.assign({}, race, { __upgraded: true }), horses);
+  }
   let added = 0, updated = 0;
   let last = block.lastData; // 0始まり
   horses.forEach((h) => {
@@ -157,12 +414,12 @@ function upsertRace_(race, horses) {
     const current = sh.getRange(block.head + 2, 4, Math.max(1, last - block.head), 1).getDisplayValues().map((r) => norm_(r[0]));
     const idx = current.indexOf(name);
     if (idx >= 0) {
-      writeHorse_(sh, block.head + 2 + idx, h, false);
+      writeHorse_(sh, block.head + 2 + idx, h, false, header);
       updated += 1;
     } else {
       sh.insertRowAfter(last + 1);
       last += 1;
-      writeHorse_(sh, last + 1, h, true);
+      writeHorse_(sh, last + 1, h, true, header);
       added += 1;
     }
   });
@@ -175,7 +432,7 @@ function upsertRace_(race, horses) {
  * keys: 同じ行とみなす列名。例 馬場傾向 ['日付','競馬場','芝ダ']。指定がなければ常に追記
  */
 function upsertRows_(sheetName, rows, keys) {
-  const sh = sheetName === HORSE_SHEET ? horseSheet_() : SpreadsheetApp.getActive().getSheetByName(sheetName);
+  const sh = sheetName === HORSE_SHEET ? horseSheet_() : sheetName === RULE_SHEET ? ruleSheet_() : SpreadsheetApp.getActive().getSheetByName(sheetName);
   if (!sh) throw new Error(`シート「${sheetName}」がありません`);
   const values = sh.getDataRange().getDisplayValues();
   const header = values[0].map((h) => baseName_(h));
@@ -185,6 +442,7 @@ function upsertRows_(sheetName, rows, keys) {
   const cmp = (name, v) => (/日付?$/.test(baseName_(name)) ? normDate_(v) : norm_(v));
   let added = 0, updated = 0;
   rows.forEach((r) => {
+    if (col('評価') >= 0 && r['着差'] !== undefined && r['着差'] !== '' && !r['評価']) r = Object.assign({}, r, { 評価: evalMargin_(r['着差']) });
     let rowIndex = -1;
     if (keys.length) {
       rowIndex = values.findIndex((v, i) => i > 0 && keys.every((k) => cmp(k, v[col(k)]) === cmp(k, r[k])));
@@ -275,6 +533,15 @@ function writeBlock_(sh, start, race, horses) {
   [['日付', date ? date.replace(/-/g, '/') : ''], ['R', race['R'] || ''], ['頭数', race['頭数'] || '']].forEach(([lab, val], i) => {
     labelCell_(sh, r, lab);
     box_(sh.getRange(r, 4).setValue(val).setFontWeight('bold').setHorizontalAlignment('center').setBackground('#f4f4f4'));
+    if (lab === '頭数') {
+      // 予想勝率の合計（100% になるように割り振る目安）
+      const k = colLetter_(COLS.indexOf('予想勝率') + 1);
+      // 結果コメント列の上（E〜M）は「項目名：値」の欄なので、その右（上がり・通過の列）に置く
+      const top = r + 3, bottom = r + 2 + Math.max(horses.length, 1);
+      sh.getRange(r, COLS.indexOf('上がり') + 1).setValue('勝率合計').setFontSize(9).setFontColor('#666666').setHorizontalAlignment('right');
+      sh.getRange(r, COLS.indexOf('通過') + 1).setFormula(`=IF(COUNT(${k}${top}:${k}${bottom})=0,"",SUM(${k}${top}:${k}${bottom})&"%")`)
+        .setFontWeight('bold').setHorizontalAlignment('center');
+    }
     if (lab === '日付') sh.getRange(r, 4).setNumberFormat('yyyy/mm/dd');
     box_(sh.getRange(r, 5, 1, 9).merge().setValue(pairLine_(LINES[i], pairs) || LINES[i].map((k) => k + '：').join('　'))
       .setBackground('#f4f4f4').setWrap(true).setVerticalAlignment('middle'));
@@ -294,16 +561,69 @@ function labelCell_(sh, row, text) {
     .setHorizontalAlignment('center').setVerticalAlignment('middle'));
 }
 
-function writeHorse_(sh, row, h, styleRow) {
-  const range = sh.getRange(row, 1, 1, COLS.length);
+// 馬1頭の行を書く。header はその枠の見出し（列名の並び）。送った項目だけ上書きし、式は残す
+function writeHorse_(sh, row, h, styleRow, header) {
+  const cols = header || COLS;
+  const range = sh.getRange(row, 1, 1, cols.length);
   if (styleRow) {
     box_(range.breakApart().setBackground(null).setFontColor('#000000').setFontWeight('normal').setFontSize(10)
       .setHorizontalAlignment('center').setVerticalAlignment('middle'));
-    sh.getRange(row, 5).setHorizontalAlignment('left').setWrap(true);
+    const c = cols.indexOf('結果コメント');
+    if (c >= 0) sh.getRange(row, c + 1).setHorizontalAlignment('left').setWrap(true);
   }
   const current = range.getValues()[0];
-  const next = COLS.map((c, i) => (h[c] !== undefined && h[c] !== '' && h[c] !== null ? h[c] : current[i]));
+  const formulas = range.getFormulas()[0];
+  const next = cols.map((c, i) => (h[c] !== undefined && h[c] !== '' && h[c] !== null ? h[c] : (formulas[i] || current[i])));
   range.setValues([next]);
+  setRowFormulas_(sh, row, cols);
+}
+
+// 評価（着差から）と期待値（予想勝率×オッズ）の式を、空いていれば入れる
+function setRowFormulas_(sh, row, cols) {
+  const a1 = (name) => { const i = cols.indexOf(name); return i < 0 ? '' : colLetter_(i + 1) + row; };
+  const put = (name, f) => {
+    const i = cols.indexOf(name);
+    if (i < 0) return;
+    const cell = sh.getRange(row, i + 1);
+    if (!cell.getFormula() && cell.getValue() === '') cell.setFormula(f);
+  };
+  if (a1('着差')) put('評価', `=IF(${a1('着差')}="","",IF(VALUE(${a1('着差')})<=0.05,"勝ちに等しい",IF(VALUE(${a1('着差')})<=0.35,"惜しい競馬","大きく離される")))`);
+  if (a1('オッズ') && a1('予想勝率')) put('期待値', `=IF(OR(${a1('オッズ')}="",${a1('予想勝率')}=""),"",ROUND(${a1('オッズ')}*${a1('予想勝率')},1))`);
+}
+function colLetter_(n) { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+
+// 古い形のレース枠を、今の列（COLS）の並びに組み直す。値は列名で引き継ぐ
+function upgradeBlocks_() {
+  const sh = raceSheet_();
+  const values = sh.getDataRange().getValues();
+  const formulas = sh.getDataRange().getFormulas();
+  let changed = 0;
+  findBlocks_(sh.getDataRange().getDisplayValues()).forEach((b) => {
+    if (b.head === undefined) return;
+    const same = COLS.every((c, i) => values[b.head][i] === c);
+    const last = Math.max(b.lastData, b.head);
+    if (sh.getMaxColumns() < COLS.length) sh.insertColumnsAfter(sh.getMaxColumns(), COLS.length - sh.getMaxColumns());
+    if (!same) {
+      const idx = values[b.head].map((c) => baseName_(c));
+      const rows = [];
+      for (let r = b.head + 1; r <= last; r += 1) {
+        rows.push(COLS.map((c) => { const j = idx.indexOf(c); return j < 0 || formulas[r][j] ? '' : values[r][j]; }));
+      }
+      const width = Math.max(COLS.length, idx.length);
+      sh.getRange(b.head + 1, 1, last - b.head + 1, width).clearContent();
+      box_(sh.getRange(b.head + 1, 1, 1, COLS.length).setValues([COLS]).setBackground('#8c8c8c').setFontColor('#ffffff')
+        .setFontWeight('bold').setHorizontalAlignment('center'));
+      if (rows.length) {
+        const rg = sh.getRange(b.head + 2, 1, rows.length, COLS.length);
+        box_(rg.setValues(rows).setFontSize(10).setHorizontalAlignment('center').setVerticalAlignment('middle'));
+        sh.getRange(b.head + 2, COLS.indexOf('結果コメント') + 1, rows.length, 1).setHorizontalAlignment('left').setWrap(true);
+      }
+      changed += 1;
+    }
+    for (let r = b.head + 2; r <= last + 1; r += 1) setRowFormulas_(sh, r, COLS);
+  });
+  COLS.forEach((c, i) => sh.setColumnWidth(i + 1, COL_WIDTHS[c] || 60));
+  return changed;
 }
 
 // ---------------- 小物 ----------------
