@@ -93,7 +93,7 @@ URL は `https://<ユーザー名>.github.io/<リポジトリ名>/` です。
 
 | ページ | 場所 |
 |---|---|
-| 競馬予想 | `src/secret/keiba/`（データは `data/*.csv`。記録ルールは `src/secret/keiba/data/README.md`） |
+| 競馬予想 | `src/secret/keiba/`（記録は Google スプレッドシート「競馬ノート」。設定と記録ルールは `docs/keiba-sheet.md`） |
 | TOEIC 対策 | `src/secret/toeic/` |
 | Private Works（作品一覧） | `src/secret/gallery.html` |
 

@@ -7,8 +7,12 @@
 
 ## 競馬予想ページへの記録を頼まれたら
 
-「〇〇のレースの記録を▲▲と書いて」「この動画（サイト）の予想を記録して」「スプレッドシートを取り込んで」などの依頼は、
-**`src/secret/keiba/data/README.md` の「どこに何を書くか」と「Claude が記録するときの手順」に従って** `src/secret/keiba/data/*.csv` に追記する。
+記録はすべて Google スプレッドシート「競馬ノート」に集約している（リポジトリに CSV は置かない）。
+「〇〇のレースの記録を▲▲と書いて」「この動画（サイト）の予想を記録して」などの依頼は、
+**`docs/keiba-sheet.md` の「振り分け」と「Claude が記録するときの手順」に従い**、`node scripts/keiba-sheet.mjs` でスプレッドシートに書く。
 
-- CSV はビルド時に暗号化 HTML に埋め込まれ、CSV 自体は公開されない（`scripts/build.mjs` の `shouldPublish`）
-- 記録後は `node scripts/build.mjs` でエラーがないか確かめ、commit・push はユーザーの了承を得てから
+- 接続先と鍵はリポジトリ直下の `.env`（git に入れない）：`KEIBA_SHEET_EXEC` / `KEIBA_READ_KEY` / `KEIBA_WRITE_KEY`
+- 書く前に `node scripts/keiba-sheet.mjs read <シート名>` で中身を見て、馬名の表記を揃える
+- スプレッドシートに書けば予想ページに即反映される（commit・push は不要）
+- `.env` が未設定なら、docs/keiba-sheet.md の初期設定をユーザーに案内する
+- スプレッドシート側のスクリプトは `scripts/keiba-sheet.gs`（変更したらユーザーに貼り直しと再デプロイを頼む）

@@ -2,10 +2,11 @@
 //
 //  1. src/ を dist/ にコピー
 //  2. works/ 配下のフォルダを読み取り、トップページとビューアに作品データを埋め込む
-//  3. 競馬データ（secret/keiba/data/*.csv）を JSON にして競馬ページに埋め込む（CSV 自体は公開しない）
+//  3. 競馬ノート（Google スプレッドシート）の内容を取得し、取得先とあわせて競馬ページに埋め込む
 //  4. HTML をすべて AES-256-GCM で暗号化し、パスワード入力画面に置き換える
 //
 //  パスワードは環境変数で渡す：SITE_PASSWORD（サイト全体）/ SECRET_PASSWORD（隠しページ）
+//  競馬ノートの取得先（Apps Script の URL＋読み取り用の鍵）は KEIBA_SHEET_URL（任意）
 
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -21,7 +22,7 @@ const LOCK_TEMPLATE = path.join(ROOT, 'scripts', 'lock.html');
 const PBKDF2_ITERATIONS = 600_000;
 const DATA_PLACEHOLDER = '<!--WORKS_DATA-->';
 const KEIBA_PLACEHOLDER = '<!--KEIBA_DATA-->';
-const KEIBA_DATA_DIR = path.join(SRC, 'secret', 'keiba', 'data');
+
 const THUMB_NAMES = ['thumb.webp', 'thumb.png', 'thumb.jpg', 'thumb.jpeg'];
 
 const IS_CI = Boolean(process.env.CI);
@@ -45,8 +46,6 @@ const REALMS = [
 ];
 
 function shouldPublish(srcPath) {
-  // 競馬データは平文のまま置くと誰でも読めてしまうので、HTML に埋め込むだけで配らない
-  if (srcPath === KEIBA_DATA_DIR || srcPath.startsWith(KEIBA_DATA_DIR + path.sep)) return false;
   const name = path.basename(srcPath);
   return name !== 'meta.json' && !name.startsWith('_') && name !== '.DS_Store';
 }
@@ -115,46 +114,24 @@ function injectWorks(html, works) {
   return html.replace(DATA_PLACEHOLDER, () => `<script>window.__WORKS__=${toScriptJson(works)};</script>`);
 }
 
-// RFC 4180 形式の CSV を行の配列にする（"..." 内のカンマ・改行・"" に対応）
-function parseCsv(text) {
-  const rows = [];
-  let row = [];
-  let field = '';
-  let quoted = false;
-  const src = text.replace(/^\uFEFF/, '');
-  for (let i = 0; i < src.length; i += 1) {
-    const c = src[i];
-    if (quoted) {
-      if (c === '"' && src[i + 1] === '"') { field += '"'; i += 1; }
-      else if (c === '"') quoted = false;
-      else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(field); field = ''; }
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && src[i + 1] === '\n') i += 1;
-      row.push(field); rows.push(row); row = []; field = '';
-    } else field += c;
+// 競馬ノートを取得する。失敗してもビルドは止めない（ページは開くたびに最新を取りに行くため）
+async function fetchKeibaSheet() {
+  const url = process.env.KEIBA_SHEET_URL || '';
+  if (!url) {
+    console.warn('⚠ KEIBA_SHEET_URL 未設定のため、競馬ページはスプレッドシートの埋め込みなしでビルドします');
+    return { source: '', snapshot: null };
   }
-  if (field !== '' || row.length) { row.push(field); rows.push(row); }
-  return rows.filter((r) => r.some((v) => v.trim() !== ''));
-}
-
-// data/<table>.csv をすべて読み、{ table: [{列名: 値}, ...] } にまとめる
-async function collectKeibaData() {
-  if (!existsSync(KEIBA_DATA_DIR)) return null;
-  const files = (await readdir(KEIBA_DATA_DIR)).filter((f) => f.endsWith('.csv')).sort();
-  const data = {};
-  for (const file of files) {
-    const [header = [], ...body] = parseCsv(await readFile(path.join(KEIBA_DATA_DIR, file), 'utf8'));
-    const keys = header.map((h) => h.trim());
-    data[file.replace(/\.csv$/, '')] = body.map((cells, line) => {
-      if (cells.length > keys.length) {
-        console.warn(`⚠ keiba/data/${file} ${line + 2}行目：列が多すぎます（値にカンマが入っていませんか）`);
-      }
-      return Object.fromEntries(keys.map((k, i) => [k, (cells[i] ?? '').trim()]));
-    });
+  try {
+    const res = await fetch(url, { redirect: 'follow' });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || '取得に失敗');
+    const counts = Object.entries(json.sheets || {}).map(([k, v]) => `${k} ${Math.max(0, v.length - 1)}行`).join(' / ');
+    console.log(`✔ 競馬ノートを取得：${counts}`);
+    return { source: url, snapshot: json };
+  } catch (error) {
+    console.warn(`⚠ 競馬ノートを取得できませんでした（${error.message}）。取得先だけ埋め込みます`);
+    return { source: url, snapshot: null };
   }
-  return data;
 }
 
 function injectKeiba(html, keiba) {
@@ -206,11 +183,7 @@ async function main() {
   await writeFile(path.join(DIST, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 
   const lockTemplate = await readFile(LOCK_TEMPLATE, 'utf8');
-  const keiba = await collectKeibaData();
-  if (keiba) {
-    const counts = Object.entries(keiba).map(([k, v]) => `${k} ${v.length}`).join(' / ');
-    console.log(`✔ 競馬データ：${counts}`);
-  }
+  const keiba = await fetchKeibaSheet();
   for (const realm of REALMS) {
     await buildRealm(realm, lockTemplate, keiba);
   }
