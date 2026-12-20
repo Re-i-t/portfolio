@@ -30,6 +30,7 @@ jobs:
         env:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           SECRET_PASSWORD: ${{ secrets.SECRET_PASSWORD }}
+          KEIBA_SHEET_URL: ${{ secrets.KEIBA_SHEET_URL }}
 
       - uses: actions/upload-pages-artifact@v3
         with:
