@@ -27,6 +27,10 @@ function evalMargin_(v) {
 const RULE_SHEET = '予想ルール';
 const RULE_COLS = ['種類', '競馬場', '芝ダ', '距離', '天候', '馬場状態', '内外', '前後', 'キーワード', '内容', '有効', '出典'];
 const RULE_WIDTHS = [110, 60, 45, 70, 60, 70, 45, 45, 120, 380, 45, 140];
+// 豆知識：予想に役立つ考え方のメモ（予想ページの「豆知識」に分類ごとに表示）
+const TIP_SHEET = '豆知識';
+const TIP_COLS = ['分類', '見出し', '内容', 'ポイント', '出典', '日付'];
+const TIP_WIDTHS = [110, 260, 420, 320, 140, 90];
 const LABELS = ['日付', 'R', '頭数', 'メモ'];
 // 結果コメント列の上の3行に「項目名：値」で書く項目
 const LINES = [['開催', '競馬場', '天候', '馬場状態', '発走'], ['レース名', '条件', '格'], ['コース', 'ペース', '出典']];
@@ -150,6 +154,19 @@ function ruleSheet_() {
   return sh;
 }
 
+function tipSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(TIP_SHEET);
+  if (sh) return sh;
+  sh = ss.insertSheet(TIP_SHEET, ss.getSheets().length);
+  sh.getRange(1, 1, 1, TIP_COLS.length).setValues([TIP_COLS])
+    .setFontWeight('bold').setBackground('#fff7dc').setHorizontalAlignment('center');
+  sh.setFrozenRows(1);
+  TIP_WIDTHS.forEach((w, i) => sh.setColumnWidth(i + 1, w));
+  sh.getRange(2, 1, sh.getMaxRows() - 1, TIP_COLS.length).setWrap(true).setVerticalAlignment('top');
+  return sh;
+}
+
 // 手で「着差」を書いたら、同じ行の「評価」を自動で入れる（馬別記録）
 function onEdit(e) {
   try {
@@ -253,6 +270,10 @@ const GUIDE = [
   ['p', '・空欄の条件は「どれでもOK」の意味。有効を × にすると一時的に使わなくなります'],
   ['e', '例）種類：コース補正　競馬場：中山　芝ダ：芝　天候：雨　内外：-1　内容：雨の日は外差しが決まりやすい'],
   [''],
+  ['h', '⑨-3 豆知識　…　予想に役立つ考え方のメモ'],
+  ['p', '・分類（血統・馬体重 など）・見出し・内容 を書くと、予想ページの「豆知識」に分類ごとに並びます'],
+  ['p', '・ポイントは1行に1つ（セルの中で改行は Ctrl+Enter / Mac は ⌘+Enter）'],
+  [''],
   ['h', '⑩ 守ってほしいこと'],
   ['w', '・シートの名前と、各シートの1行目（見出し）は変えない（予想ページがこの名前で読み取ります）'],
   ['w', '・日付は 2026/12/21 の形で書く'],
@@ -287,6 +308,10 @@ const HEADER_NOTES = {
     '日付': 'レースの日', 'R': '何レース目か', '予想家': '予想した人の名前（YouTuber名など）', 'URL': '動画やページのURL', '馬名': '印をつけた馬', '印': '◎ ○ ▲ △ ☆ など', 'コメント': 'その馬を推す理由を短く',
   },
   'メモ': { '分類': '騎手／厩舎／血統 など', '対象': '誰・何についてのメモか', 'メモ': '自由に' },
+  '豆知識': {
+    '分類': '例）血統／馬体重の秘密。同じ分類はまとめて表示', '見出し': '例）地味な血統を押さえよう', '内容': '説明の本文',
+    'ポイント': '箇条書きにしたいこと。1行に1つ（セル内改行）', '出典': 'どこで知ったか', '日付': '書いた日',
+  },
   '予想ルール': {
     '種類': 'コース補正／不利の扱い／その他', '競馬場': '空欄ならどこでも', '芝ダ': '空欄ならどちらでも', '距離': '例）1600 や 1600-2000。空欄ならどれでも',
     '天候': '例）雨。空欄ならどれでも', '馬場状態': '良・稍重・重・不良、または 道悪（稍重〜不良）', '内外': 'コース補正：内が有利になるなら ＋、外なら −',
@@ -301,6 +326,7 @@ function writeGuide() {
   const upgraded = upgradeBlocks_();
   upgradeHorseSheet_();
   ruleSheet_();
+  tipSheet_();
   const sh = ss.getSheetByName('使い方') || ss.insertSheet('使い方', 0);
   sh.clear();
   sh.clearNotes();
@@ -432,7 +458,8 @@ function upsertRace_(race, horses) {
  * keys: 同じ行とみなす列名。例 馬場傾向 ['日付','競馬場','芝ダ']。指定がなければ常に追記
  */
 function upsertRows_(sheetName, rows, keys) {
-  const sh = sheetName === HORSE_SHEET ? horseSheet_() : sheetName === RULE_SHEET ? ruleSheet_() : SpreadsheetApp.getActive().getSheetByName(sheetName);
+  const sh = sheetName === HORSE_SHEET ? horseSheet_() : sheetName === RULE_SHEET ? ruleSheet_() : sheetName === TIP_SHEET ? tipSheet_()
+    : SpreadsheetApp.getActive().getSheetByName(sheetName);
   if (!sh) throw new Error(`シート「${sheetName}」がありません`);
   const values = sh.getDataRange().getDisplayValues();
   const header = values[0].map((h) => baseName_(h));
