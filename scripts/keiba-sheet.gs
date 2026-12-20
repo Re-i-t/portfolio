@@ -18,11 +18,17 @@ const PAIR_KEYS = LINES.flat();
 const VENUES = ['札幌', '函館', '福島', '新潟', '東京', '中山', '中京', '京都', '阪神', '小倉',
   '大井', '川崎', '船橋', '浦和', '門別', '盛岡', '水沢', '金沢', '笠松', '名古屋', '園田', '姫路', '高知', '佐賀', '帯広'];
 const BORDER = '#bdbdbd';
+// 馬別記録：1行＝ある馬が、あるレースで走った記録（気になる馬の過去走だけを書く用）
+const HORSE_SHEET = '馬別記録';
+const HORSE_COLS = ['馬名', '日付', '競馬場', 'R', 'レース名', '格', 'コース', '馬場状態', '天候', '頭数', '着', '枠', '馬番', '人気', '騎手',
+  '上がり', '通過', '脚質', '不利', '注目', '結果コメント', '出典'];
+const HORSE_WIDTHS = [130, 90, 60, 40, 140, 45, 130, 70, 50, 45, 40, 40, 45, 45, 80, 50, 80, 45, 40, 45, 360, 140];
 
 // ---------------- メニュー ----------------
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('競馬')
     .addItem('レース枠を追加', 'menuAddRaceBlock')
+    .addItem('馬別記録シートを開く（なければ作る）', 'menuHorseSheet')
     .addSeparator()
     .addItem('初期設定（鍵の発行・確認）', 'setup')
     .addToUi();
@@ -43,6 +49,41 @@ function menuAddRaceBlock() {
   const start = nextBlockRow_(sh);
   writeBlock_(sh, start, {}, new Array(18).fill({}));
   sh.setActiveRange(sh.getRange(start + 1, 4));
+}
+
+function menuHorseSheet() {
+  const sh = horseSheet_();
+  SpreadsheetApp.getActive().setActiveSheet(sh);
+  sh.setActiveRange(sh.getRange(Math.max(2, sh.getLastRow() + 1), 1));
+}
+
+function horseSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(HORSE_SHEET);
+  if (sh) return sh;
+  const after = ss.getSheetByName(RACE_SHEET);
+  sh = ss.insertSheet(HORSE_SHEET, after ? after.getIndex() : ss.getSheets().length);
+  sh.getRange(1, 1, 1, HORSE_COLS.length).setValues([HORSE_COLS])
+    .setFontWeight('bold').setBackground('#e5f3e8').setHorizontalAlignment('center');
+  sh.setFrozenRows(1);
+  sh.setFrozenColumns(1);
+  HORSE_WIDTHS.forEach((w, i) => sh.setColumnWidth(i + 1, w));
+  const col = (name) => HORSE_COLS.indexOf(name) + 1;
+  const rows = sh.getMaxRows() - 1;
+  sh.getRange(2, col('日付'), rows, 1).setNumberFormat('yyyy/mm/dd');
+  sh.getRange(2, col('結果コメント'), rows, 1).setWrap(true);
+  const list = (name, items) => sh.getRange(2, col(name), rows, 1).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(items, true).setAllowInvalid(true).build());
+  list('競馬場', VENUES);
+  list('格', ['G1', 'G2', 'G3', 'L', 'OP', '3勝', '2勝', '1勝', '新馬', '未勝利']);
+  list('馬場状態', ['良', '稍重', '重', '不良']);
+  list('脚質', ['逃', '先', '差', '追']);
+  list('不利', ['1']);
+  list('注目', ['★', '★★', '★★★']);
+  sh.getRange(1, col('馬名')).setNote('1行＝その馬が1つのレースで走った記録。\n同じレースの他の馬を書きたいときは、馬名を変えて行を足すだけでOK。\n「レース記録」に同じレース（日付・競馬場・R）があれば、予想ページで自動的にまとまります。');
+  sh.getRange(1, col('コース')).setNote('例：芝1600m（外回り）／ダ1800m');
+  sh.getRange(1, col('R')).setNote('分からなければ空欄でOK（レース名で照合します）');
+  return sh;
 }
 
 // ---------------- 読み取り ----------------
@@ -134,14 +175,14 @@ function upsertRace_(race, horses) {
  * keys: 同じ行とみなす列名。例 馬場傾向 ['日付','競馬場','芝ダ']。指定がなければ常に追記
  */
 function upsertRows_(sheetName, rows, keys) {
-  const sh = SpreadsheetApp.getActive().getSheetByName(sheetName);
+  const sh = sheetName === HORSE_SHEET ? horseSheet_() : SpreadsheetApp.getActive().getSheetByName(sheetName);
   if (!sh) throw new Error(`シート「${sheetName}」がありません`);
   const values = sh.getDataRange().getDisplayValues();
   const header = values[0].map((h) => baseName_(h));
   const col = (name) => header.indexOf(baseName_(name));
   const unknown = [...new Set(rows.flatMap((r) => Object.keys(r)))].filter((k) => col(k) < 0);
   if (unknown.length) throw new Error(`シート「${sheetName}」にない列名：${unknown.join(', ')}`);
-  const cmp = (name, v) => (/日$/.test(baseName_(name)) ? normDate_(v) : norm_(v));
+  const cmp = (name, v) => (/日付?$/.test(baseName_(name)) ? normDate_(v) : norm_(v));
   let added = 0, updated = 0;
   rows.forEach((r) => {
     let rowIndex = -1;
