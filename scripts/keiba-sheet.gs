@@ -125,6 +125,20 @@ function upgradeHorseSheet_() {
   return sh;
 }
 
+// 馬メモに「苦手コース」の列がなければ、「得意コース」のすぐ右に足す
+function upgradeMemoSheet_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName('馬メモ');
+  if (!sh || sh.getLastColumn() < 1) return;
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(baseName_);
+  if (head.includes('苦手コース')) return;
+  const good = head.indexOf('得意コース');
+  const at = good >= 0 ? good + 1 : head.filter(Boolean).length;
+  sh.insertColumnAfter(at);
+  sh.getRange(1, at + 1).setValue('苦手コース（例 東京・京都）').setFontWeight('bold').setHorizontalAlignment('center')
+    .setBackground(sh.getRange(1, 1).getBackground());
+  sh.setColumnWidth(at + 1, 150);
+}
+
 // 予想ルール：あとから決める予想の決まりごと（天気・馬場ごとのコースの補正、軽視する不利など）
 function menuRuleSheet() {
   const sh = ruleSheet_();
@@ -253,7 +267,8 @@ const GUIDE = [
   ['p', '・内外・前後の数字の意味は「馬場傾向」と同じです'],
   [''],
   ['h', '⑦ 馬メモ　…　1行＝1頭の「こういう馬」という情報'],
-  ['p', '・馬名・脚質（逃/先/差/追）・得意距離（1600-2000 のように）・馬場適性（道悪◎ など）・メモ'],
+  ['p', '・馬名・脚質（逃/先/差/追）・得意距離（1600-2000 のように）・馬場適性（道悪◎ など）・得意コース・苦手コース・メモ'],
+  ['p', '・得意コース／苦手コース には競馬場名を書きます（例 中山・阪神）。予想のとき、そのレースの競馬場が入っていれば加点／減点します'],
   ['p', '・レースの結果ではなく、その馬の性質を書きます（結果は レース記録 か 馬別記録 へ）'],
   [''],
   ['h', '⑧ 予想家　…　1行＝1人の予想家が1頭につけた印'],
@@ -302,7 +317,7 @@ const HEADER_NOTES = {
     '競馬場': '例）中山', '芝ダ': '芝 か ダ', '距離': '例）1600\n空欄なら競馬場全体の特徴', '内外': '内枠が有利なら ＋、外枠が有利なら −', '前後': '逃げ・先行が有利なら ＋、差し・追込が有利なら −', '特徴': 'そのコースのいつもの特徴',
   },
   '馬メモ': {
-    '馬名': '馬の名前（1頭1行）', '脚質': '逃・先・差・追', '得意距離': '例）1600-2000', '馬場適性': '例）道悪◎ ／ 良馬場向き', 'メモ': 'その馬の性質。結果は レース記録・馬別記録 へ',
+    '馬名': '馬の名前（1頭1行）', '脚質': '逃・先・差・追', '得意距離': '例）1600-2000', '馬場適性': '例）道悪◎ ／ 良馬場向き', '得意コース': '得意な競馬場。例）中山・阪神\n予想で加点', '苦手コース': '苦手な競馬場。例）東京・京都\n予想で減点', 'メモ': 'その馬の性質。結果は レース記録・馬別記録 へ',
   },
   '予想家': {
     '日付': 'レースの日', 'R': '何レース目か', '予想家': '予想した人の名前（YouTuber名など）', 'URL': '動画やページのURL', '馬名': '印をつけた馬', '印': '◎ ○ ▲ △ ☆ など', 'コメント': 'その馬を推す理由を短く',
@@ -325,6 +340,7 @@ function writeGuide() {
   // 表を最新の形に（レース枠の列・馬別記録の列・予想ルールシート）
   const upgraded = upgradeBlocks_();
   upgradeHorseSheet_();
+  upgradeMemoSheet_();
   ruleSheet_();
   tipSheet_();
   fixPassing_();
