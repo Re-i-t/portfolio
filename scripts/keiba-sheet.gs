@@ -327,6 +327,7 @@ function writeGuide() {
   upgradeHorseSheet_();
   ruleSheet_();
   tipSheet_();
+  fixPassing_();
   const sh = ss.getSheetByName('使い方') || ss.insertSheet('使い方', 0);
   sh.clear();
   sh.clearNotes();
@@ -470,6 +471,7 @@ function upsertRows_(sheetName, rows, keys) {
   let added = 0, updated = 0;
   rows.forEach((r) => {
     if (col('評価') >= 0 && r['着差'] !== undefined && r['着差'] !== '' && !r['評価']) r = Object.assign({}, r, { 評価: evalMargin_(r['着差']) });
+    if (col('通過') >= 0) sh.getRange(2, col('通過') + 1, Math.max(sh.getMaxRows() - 1, 1), 1).setNumberFormat('@');
     let rowIndex = -1;
     if (keys.length) {
       rowIndex = values.findIndex((v, i) => i > 0 && keys.every((k) => cmp(k, v[col(k)]) === cmp(k, r[k])));
@@ -588,10 +590,46 @@ function labelCell_(sh, row, text) {
     .setHorizontalAlignment('center').setVerticalAlignment('middle'));
 }
 
+// 「通過」（例 3-3-3）はスプレッドシートが日付（2003/3/3）と勘違いしやすいので、書式を文字にしておく。
+// すでに日付に化けたもの（Date）は元の並びに戻す（年の下2桁＝1コーナーの順位）
+function passText_(v) {
+  if (v instanceof Date) {
+    const t = Utilities.formatDate(v, 'Asia/Tokyo', 'yyyy-M-d').split('-');
+    return `${Number(t[0]) - 2000}-${t[1]}-${t[2]}`;
+  }
+  return v;
+}
+function fixPassing_() {
+  const ss = SpreadsheetApp.getActive();
+  let fixed = 0;
+  [ss.getSheetByName(RACE_SHEET), ss.getSheetByName(HORSE_SHEET)].forEach((sh) => {
+    if (!sh || sh.getLastRow() < 2) return;
+    const values = sh.getDataRange().getValues();
+    values.forEach((row, r) => {
+      row.forEach((v, c) => {
+        if (!(v instanceof Date)) return;
+        // その列の見出しが「通過」の行だけ（レース記録は枠ごとに見出しがある）
+        let k = r - 1;
+        while (k >= 0 && values[k][c] !== '通過' && values[k][0] !== '着' && values[k][0] !== '馬名') k -= 1;
+        if (k < 0 || values[k][c] !== '通過') return;
+        sh.getRange(r + 1, c + 1).setNumberFormat('@').setValue(passText_(v));
+        fixed += 1;
+      });
+    });
+    if (sh.getName() === HORSE_SHEET) {
+      const c = values[0].indexOf('通過');
+      if (c >= 0) sh.getRange(2, c + 1, sh.getMaxRows() - 1, 1).setNumberFormat('@');
+    }
+  });
+  return fixed;
+}
+
 // 馬1頭の行を書く。header はその枠の見出し（列名の並び）。送った項目だけ上書きし、式は残す
 function writeHorse_(sh, row, h, styleRow, header) {
   const cols = header || COLS;
   const range = sh.getRange(row, 1, 1, cols.length);
+  const pc = cols.indexOf('通過');
+  if (pc >= 0) sh.getRange(row, pc + 1).setNumberFormat('@');
   if (styleRow) {
     box_(range.breakApart().setBackground(null).setFontColor('#000000').setFontWeight('normal').setFontSize(10)
       .setHorizontalAlignment('center').setVerticalAlignment('middle'));
@@ -600,6 +638,7 @@ function writeHorse_(sh, row, h, styleRow, header) {
   }
   const current = range.getValues()[0];
   const formulas = range.getFormulas()[0];
+  if (pc >= 0) current[pc] = passText_(current[pc]);
   const next = cols.map((c, i) => (h[c] !== undefined && h[c] !== '' && h[c] !== null ? h[c] : (formulas[i] || current[i])));
   range.setValues([next]);
   setRowFormulas_(sh, row, cols);
@@ -641,6 +680,8 @@ function upgradeBlocks_() {
       box_(sh.getRange(b.head + 1, 1, 1, COLS.length).setValues([COLS]).setBackground('#8c8c8c').setFontColor('#ffffff')
         .setFontWeight('bold').setHorizontalAlignment('center'));
       if (rows.length) {
+        sh.getRange(b.head + 2, COLS.indexOf('通過') + 1, rows.length, 1).setNumberFormat('@');
+        rows.forEach((row) => { row[COLS.indexOf('通過')] = passText_(row[COLS.indexOf('通過')]); });
         const rg = sh.getRange(b.head + 2, 1, rows.length, COLS.length);
         box_(rg.setValues(rows).setFontSize(10).setHorizontalAlignment('center').setVerticalAlignment('middle'));
         sh.getRange(b.head + 2, COLS.indexOf('結果コメント') + 1, rows.length, 1).setHorizontalAlignment('left').setWrap(true);
