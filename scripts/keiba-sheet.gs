@@ -611,7 +611,9 @@ function labelCell_(sh, row, text) {
 function passText_(v) {
   if (v instanceof Date) {
     const t = Utilities.formatDate(v, 'Asia/Tokyo', 'yyyy-M-d').split('-');
-    return `${Number(t[0]) - 2000}-${t[1]}-${t[2]}`;
+    // 「7-7」のような2つ並びは、入力した年の7月7日になる（出走は最大18頭なので、19以上は年とみなす）
+    const y = Number(t[0]) - 2000;
+    return y > 18 ? `${t[1]}-${t[2]}` : `${y}-${t[1]}-${t[2]}`;
   }
   return v;
 }
