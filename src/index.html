@@ -5,52 +5,242 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Portfolio</title>
-<link rel="stylesheet" href="assets/style.css">
+<style>body { visibility: hidden; } /* home.css が読み込まれると表示される */</style>
+<link rel="stylesheet" href="assets/home.css">
 <!--WORKS_DATA-->
 </head>
 <body>
-<header class="site-header">
-  <div class="wrap">
-    <a class="brand" href="./">Your Name</a>
-    <nav class="nav">
-      <a href="#works">Works</a>
-      <a href="#about">About</a>
-      <button type="button" data-lock>Lock</button>
+<div class="home">
+  <header class="top">
+    <a class="brand" href="#/">レイ</a>
+    <nav class="nav-room" data-nav-room aria-label="部屋の移動" hidden>
+      <a class="back" href="#/">← 間取りに戻る</a>
+      <svg class="mini" viewBox="0 0 960 640" role="group" aria-label="部屋の一覧">
+        <a href="#/profile" data-room="profile" aria-label="Profile"><rect x="20" y="20" width="300" height="290"/></a>
+        <rect x="320" y="20" width="220" height="290"/>
+        <a href="#/contact" data-room="contact" aria-label="Contact"><rect x="540" y="20" width="140" height="290"/></a>
+        <a href="#/play" data-room="play" aria-label="Play"><rect x="680" y="20" width="260" height="290"/></a>
+        <a href="#/works" data-room="works" aria-label="Works"><rect x="20" y="310" width="660" height="310"/></a>
+        <a href="#/skills" data-room="skills" aria-label="Skills"><rect x="680" y="310" width="260" height="310"/></a>
+      </svg>
     </nav>
-  </div>
-</header>
+  </header>
 
-<main class="wrap">
-  <section class="hero">
-    <p class="eyebrow">Portfolio — 2026</p>
-    <h1>Landing pages<br>&amp; web design.</h1>
-    <p class="lead">これまでに制作したLP・Webデザインをまとめています。カードをクリックすると、PC / タブレット / スマホの表示を切り替えながら実際のUIを確認できます。</p>
-  </section>
+  <main class="stage">
+    <section class="view plan-view" data-plan-view>
+      <h1 class="greet">ようこそ。気になる部屋へどうぞ。</h1>
 
-  <section class="works" id="works">
-    <div class="works-head">
-      <h2>Works<span class="count" data-count></span></h2>
-      <div class="filters" data-filters></div>
-    </div>
-    <div class="grid" data-grid></div>
-  </section>
+      <svg class="plan" data-plan viewBox="0 0 1000 714" role="group" aria-label="2LDKの間取り図">
+        <defs>
+          <clipPath id="c-profile"><rect x="40" y="40" width="300" height="290"/></clipPath>
+          <clipPath id="c-contact"><rect x="560" y="40" width="130" height="290"/></clipPath>
+          <clipPath id="c-play"><rect x="690" y="40" width="270" height="290"/></clipPath>
+          <clipPath id="c-works"><rect x="40" y="330" width="650" height="310"/></clipPath>
+          <clipPath id="c-skills"><rect x="690" y="330" width="270" height="310"/></clipPath>
+          <clipPath id="c-secret"><rect x="340" y="190" width="110" height="140"/></clipPath>
+          <pattern id="p-wall" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#f6f5f2"/><path d="M0 0V5" stroke="#141414" stroke-width="1.1"/></pattern>
+          <pattern id="p-wood" width="120" height="32" patternUnits="userSpaceOnUse" x="40" y="330"><path class="grain" d="M0 0H120M0 16H120M34 0V16M94 16V32"/></pattern>
+          <pattern id="p-tile" width="18" height="18" patternUnits="userSpaceOnUse" x="690" y="330"><path class="grain" d="M0 0H18M0 0V18"/></pattern>
+          <pattern id="p-herring" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45 40 40)"><path class="grain" d="M0 0H28M0 14H14M14 0V28M14 7H28M14 21H28M7 14V28"/></pattern>
+        </defs>
 
-  <section class="about" id="about">
-    <h2>About</h2>
-    <p>ここに自己紹介を入れてください。担当領域（ディレクション・デザイン・ライティングなど）や得意なこと、連絡先などを書くと見る人に伝わりやすくなります。</p>
-  </section>
-</main>
+        <a class="room" data-room="profile" href="#/profile" aria-label="Profile（寝室）自己紹介と経歴">
+          <rect class="hit" x="40" y="40" width="300" height="290"/>
+          <g clip-path="url(#c-profile)"><circle class="ink-drop" r="440"/></g>
+          <rect class="floor" x="40" y="40" width="300" height="290" fill="url(#p-herring)"/>
+          <g class="fix"><rect x="62" y="62" width="112" height="150" rx="6"/><rect x="74" y="72" width="88" height="34" rx="8"/><path class="o" d="M62 124H174M62 132H174"/><path class="o fine" d="M74 150C100 144 130 156 162 148M74 172C104 164 128 180 162 170M74 194C100 188 134 200 162 192M82 80C92 84 92 92 84 98M154 80C144 84 144 92 152 98"/></g>
+          <g class="fix"><rect x="290" y="62" width="34" height="120"/><path class="o" d="M290 92H324M290 122H324M290 152H324"/><path class="o fine" d="M296 66V88M301 66V88M307 66V88M296 96V118M303 96V118M309 96V118M314 96V118M296 126V148M302 126V148M296 156V178M308 156V178M313 156V178"/></g>
+          <g class="tag"><text class="name" x="158" y="262">PROFILE</text><text class="sub" x="158" y="288">寝室 5帖</text></g>
+        </a>
 
-<footer class="site-footer">
-  <div class="wrap">
-    <span>© 2026 Your Name</span>
-    <a class="secret-link" href="secret/">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-      Private works
-    </a>
-  </div>
-</footer>
+        <a class="room" data-room="contact" href="#/contact" aria-label="Contact（玄関）">
+          <rect class="hit" x="560" y="40" width="130" height="290"/>
+          <g clip-path="url(#c-contact)"><circle class="ink-drop" r="340"/></g>
+          <rect class="floor" x="560" y="40" width="130" height="88" fill="url(#p-tile)"/>
+          <g class="fix"><path d="M601 94C599 80 601 66 608 66S617 80 615 94ZM623 94C621 80 623 66 630 66S639 80 637 94Z"/><path class="o fine" d="M603 84H613M625 84H635M605 74H611M627 74H633"/></g>
+          <path class="thin" d="M560 128H690"/>
+          <g class="tag"><text class="name long" x="625" y="212">CONTACT</text><text class="sub" x="625" y="238">玄関</text></g>
+        </a>
 
-<script src="assets/gallery.js"></script>
+        <a class="room" data-room="play" href="#/play" aria-label="Play（趣味の部屋）ゲームと実験作">
+          <rect class="hit" x="690" y="40" width="270" height="290"/>
+          <g clip-path="url(#c-play)"><circle class="ink-drop" r="410"/></g>
+          <rect class="floor" x="690" y="40" width="270" height="290" fill="url(#p-wood)"/>
+          <g class="fix"><rect x="800" y="60" width="136" height="50" rx="3"/><rect x="838" y="66" width="60" height="18" rx="2"/><rect x="846" y="91" width="44" height="12" rx="2"/><path class="o fine" d="M850 95H886M850 99H886M812 70H826M812 76H826M812 82H822M910 74A8 8 0 1 1 909 74"/></g>
+          <g class="fix"><circle cx="868" cy="146" r="24"/><circle class="o" cx="868" cy="146" r="19"/><path class="o fine" d="M868 127V165M849 146H887M855 133L881 159M881 133L855 159"/></g>
+          <g class="tag"><text class="name" x="825" y="240">PLAY</text><text class="sub" x="825" y="266">趣味の部屋 5帖</text></g>
+        </a>
+
+        <a class="room" data-room="works" href="#/works" aria-label="Works（リビング）制作した作品">
+          <rect class="hit" x="40" y="330" width="650" height="310"/>
+          <g clip-path="url(#c-works)"><circle class="ink-drop" r="730"/></g>
+          <rect class="floor" x="40" y="330" width="650" height="310" fill="url(#p-wood)"/>
+          <g class="fix"><rect x="62" y="400" width="64" height="176" rx="12"/><rect x="82" y="412" width="40" height="74" rx="6"/><rect x="82" y="490" width="40" height="74" rx="6"/><path class="o fine" d="M68 410V566M73 410V566M88 420C96 424 108 424 116 420M88 478C96 474 108 474 116 478M88 498C96 502 108 502 116 498M88 556C96 552 108 552 116 556"/><rect x="88" y="432" width="26" height="26" rx="3" transform="rotate(12 101 445)"/></g>
+          <g class="fix"><rect x="146" y="426" width="88" height="124" rx="2"/><rect x="160" y="444" width="60" height="88" rx="4"/><path class="o fine" d="M146 432H234M146 544H234M151 426V421M163 426V421M175 426V421M187 426V421M199 426V421M211 426V421M223 426V421M151 550V555M163 550V555M175 550V555M187 550V555M199 550V555M211 550V555M223 550V555M168 452C174 478 168 500 172 524M182 452C188 480 182 500 186 524M198 452C204 476 198 504 202 524"/><circle cx="190" cy="470" r="8"/></g>
+          <g class="fix"><circle cx="560" cy="530" r="44"/><circle cx="500" cy="530" r="13"/><circle cx="620" cy="530" r="13"/><circle cx="560" cy="592" r="13"/><circle cx="560" cy="468" r="13"/><circle class="o fine" cx="560" cy="530" r="39"/><circle cx="560" cy="530" r="9"/><path class="o fine" d="M560 521C556 514 562 510 560 506M551 530C544 526 540 532 536 530M569 530C576 534 580 528 584 530M560 539C564 546 558 550 560 554M492 524H508M492 536H508M612 524H628M612 536H628M554 586V598M566 586V598M554 462V474M566 462V474"/></g>
+          <g class="tag"><text class="name" x="365" y="480">WORKS</text><text class="sub" x="365" y="506">リビング 13帖</text></g>
+        </a>
+
+        <a class="room" data-room="skills" href="#/skills" aria-label="Skills（キッチン）できること">
+          <rect class="hit" x="690" y="330" width="270" height="310"/>
+          <g clip-path="url(#c-skills)"><circle class="ink-drop" r="430"/></g>
+          <rect class="floor" x="690" y="330" width="270" height="310" fill="url(#p-tile)"/>
+          <g class="fix"><rect x="890" y="352" width="56" height="190"/><rect x="900" y="366" width="36" height="60" rx="6"/><circle cx="918" cy="466" r="13"/><circle cx="918" cy="506" r="13"/><path class="o fine" d="M906 372H930M906 420H930M918 366V382M918 453V479M905 466H931M918 493V519M905 506H931"/><circle class="o" cx="918" cy="466" r="6"/><circle class="o" cx="918" cy="506" r="6"/><circle cx="918" cy="398" r="4"/></g>
+          <g class="fix"><rect x="884" y="560" width="62" height="62" rx="4"/><path class="o" d="M884 606H946M910 610H924"/><path class="o fine" d="M890 568L938 600M938 568L890 600"/></g>
+          <g class="tag"><text class="name" x="792" y="480">SKILLS</text><text class="sub" x="792" y="506">キッチン 5帖</text></g>
+        </a>
+
+        <!-- 浴室・トイレ（飾り） -->
+        <g class="fix"><rect x="356" y="56" width="98" height="118" rx="4"/><rect x="368" y="68" width="74" height="94" rx="26"/><rect class="o fine" x="374" y="74" width="62" height="82" rx="22"/><circle cx="405" cy="84" r="4"/><path class="o fine" d="M384 118C392 112 398 124 405 118S420 112 428 118M384 130C392 124 398 136 405 130S420 124 428 130"/></g>
+        <g class="fix"><rect x="498" y="60" width="44" height="50" rx="4"/><circle cx="520" cy="86" r="14"/><circle class="o fine" cx="520" cy="86" r="10"/><path class="o fine" d="M503 67H537"/></g>
+        <g class="fix"><rect x="460" y="204" width="40" height="16" rx="3"/><ellipse cx="480" cy="245" rx="17" ry="25"/><ellipse class="o fine" cx="480" cy="247" rx="11" ry="18"/></g>
+
+        <a class="room" data-room="secret" href="secret/" aria-label="鍵のかかった納戸（Private works）">
+          <rect class="hit" x="340" y="190" width="110" height="140"/>
+          <g clip-path="url(#c-secret)"><circle class="ink-drop" r="190"/></g>
+          <g class="fix"><rect x="380" y="240" width="30" height="24" rx="3"/><path class="o" d="M386 240V230A9 9 0 0 1 404 230V240"/></g>
+          <g class="tag"><text class="sub" x="395" y="290">納戸</text></g>
+        </a>
+
+        <!-- 壁・ドア・窓 -->
+        <g pointer-events="none">
+          <path class="wall" d="M40 40H960V640H40Z"/><path class="wall inner" d="M40 330H690M340 40V330M560 40V330M690 40V330M690 330H960M340 190H560M450 190V330"/>
+          <path class="wall-fill" d="M40 40H960V640H40Z"/><path class="wall-fill inner" d="M40 330H690M340 40V330M560 40V330M690 40V330M690 330H960M340 190H560M450 190V330"/>
+          <path class="gap" d="M700 330H790M572 330H678M250 330H320M690 240V304M560 130V180M560 210V262M360 330H430M588 40H662"/><path class="thin" d="M700 326.5V333.5M790 326.5V333.5M572 326.5V333.5M678 326.5V333.5M250 326.5V333.5M320 326.5V333.5M686.5 240H693.5M686.5 304H693.5M556.5 130H563.5M556.5 180H563.5M556.5 210H563.5M556.5 262H563.5M360 326.5V333.5M430 326.5V333.5M588 35V45M662 35V45"/>
+          <path class="thin" d="M690 336V634" stroke-dasharray="7 6"/>
+          <path class="thin" d="M250 330V260H254V330M690 304H626V300H690M560 180H510V176H560M560 262H508V258H560"/>
+          <path class="thin arc" d="M250 260A70 70 0 0 1 320 330M626 304A64 64 0 0 1 690 240M510 180A50 50 0 0 1 560 130M508 262A52 52 0 0 1 560 210"/>
+          <path class="thin" d="M360 328H398M392 332H430M588 38H662M588 42H662"/>
+          <path class="win" d="M100 35H280V45H100ZM760 35H890V45H760ZM35 120H45V240H35ZM150 635H580V645H150ZM955 400H965V520H955Z"/>
+          <path class="thin" d="M100 38.5H192M188 41.5H280M760 38.5H827M823 41.5H890M38.5 120V182M41.5 178V240M150 638.5H260M255 641.5H365M365 641.5H475M470 638.5H580M365 635V645M958.5 400V462M961.5 458V520"/>
+          <path class="thin" d="M60 645V704H670V645M65 645V699H665V645"/>
+          <path class="thin arc" d="M85 699V704M105 699V704M125 699V704M145 699V704M165 699V704M185 699V704M205 699V704M225 699V704M245 699V704M265 699V704M285 699V704M305 699V704M325 699V704M345 699V704M365 699V704M385 699V704M405 699V704M425 699V704M445 699V704M465 699V704M485 699V704M505 699V704M525 699V704M545 699V704M565 699V704M585 699V704M605 699V704M625 699V704M645 699V704"/>
+          <g class="dims"><path class="thin" d="M40 16H960M40 12V26M36 20L44 12M340 12V26M336 20L344 12M560 12V26M556 20L564 12M690 12V26M686 20L694 12M960 12V26M956 20L964 12"/><text x="190" y="9">3,000</text><text x="450" y="9">2,200</text><text x="625" y="9">1,300</text><text x="825" y="9">2,700</text><path class="thin" d="M16 40V640M12 40H26M12 44L20 36M12 330H26M12 334L20 326M12 640H26M12 644L20 636"/><text x="9" y="185" transform="rotate(-90 9 185)">2,900</text><text x="9" y="485" transform="rotate(-90 9 485)">3,100</text>
+            <circle class="thin" cx="930" cy="684" r="16"/><path class="thin" d="M930 706V658M930 658L922 684H938Z"/><path class="north" d="M930 658L922 684H930Z"/><text x="952" y="672">N</text></g>
+        </g>
+      </svg>
+
+      <nav class="room-list" aria-label="部屋の一覧">
+        <a href="#/works" data-room="works">Works</a>
+        <a href="#/profile" data-room="profile">Profile</a>
+        <a href="#/skills" data-room="skills">Skills</a>
+        <a href="#/play" data-room="play">Play</a>
+        <a href="#/contact" data-room="contact">Contact</a>
+      </nav>
+
+      <dl class="spec">
+        <div><dt>間取り</dt><dd>2LDK</dd></div>
+        <div><dt>入居者</dt><dd>レイ</dd></div>
+        <div><dt>展示中の作品</dt><dd data-count></dd></div>
+      </dl>
+    </section>
+
+    <section class="view room-view" data-room-view hidden>
+      <div class="scroller" data-scroller><div class="scene-box" data-scene></div></div>
+      <div class="room-bar">
+        <h1 data-room-title></h1>
+        <div class="things" data-things role="group" aria-label="この部屋にあるもの"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="tip" data-tip role="status"></div>
+
+<dialog class="sheet" data-sheet aria-labelledby="sheet-title">
+  <header>
+    <div><h2 id="sheet-title" data-sheet-title></h2><p data-sheet-sub></p></div>
+    <button class="close" type="button" data-close aria-label="閉じる">✕</button>
+  </header>
+  <div class="body" data-sheet-body></div>
+</dialog>
+
+<!--
+  部屋の中身。文章の差し替えはここだけでOK（この HTML は暗号化されて公開されます）
+    text   : 文章（改行は \n）
+    rows   : 一覧 [{ "label": "2024", "title": "見出し", "note": "補足" }]（"roles" と書くと作品の担当範囲から自動集計）
+    links  : リンク [{ "title": "名前", "url": "https://..." }]
+    videos : YouTube の動画ID ["xxxxxxxxxxx"]
+    works  : 作品 "all" または ["Music"] のようにタグで指定
+    draft  : true の間は「仮の内容です」と表示
+-->
+<script type="application/json" id="home-content">
+{
+  "rooms": {
+    "works": {
+      "title": "Works", "place": "リビング",
+      "items": {
+        "laptop": { "title": "すべての作品", "sub": "LP・Webデザイン", "works": "all" },
+        "records": { "title": "音楽・アーティスト", "sub": "音楽にまつわるデザイン", "works": ["Music"] },
+        "tv": {
+          "title": "動画", "sub": "映像の作品", "draft": true,
+          "rows": [
+            { "label": "01", "title": "映像作品 A", "note": "ここに動画が入ります" },
+            { "label": "02", "title": "映像作品 B", "note": "ここに動画が入ります" }
+          ]
+        }
+      }
+    },
+    "skills": {
+      "title": "Skills", "place": "キッチン",
+      "items": {
+        "jars": { "title": "できること", "sub": "展示中の作品での担当範囲", "rows": "roles" },
+        "pot": {
+          "title": "つくり方", "sub": "制作の進め方", "draft": true,
+          "rows": [
+            { "label": "1", "title": "聞く", "note": "目的と、届けたい相手を確かめる" },
+            { "label": "2", "title": "組み立てる", "note": "情報を選んで、順番を決める" },
+            { "label": "3", "title": "形にする", "note": "デザインして、動くページにする" }
+          ]
+        },
+        "fridge": { "title": "使う道具", "sub": "ソフトやツール" }
+      }
+    },
+    "profile": {
+      "title": "Profile", "place": "寝室",
+      "items": {
+        "mirror": { "title": "自己紹介", "sub": "どんな人？" },
+        "bookshelf": { "title": "経歴", "sub": "これまでの歩み" },
+        "suitcase": { "title": "好きなもの", "sub": "仕事以外のこと" }
+      }
+    },
+    "play": {
+      "title": "Play", "place": "趣味の部屋",
+      "items": {
+        "game": {
+          "title": "ゲーム", "sub": "ゲーム関連の制作", "draft": true,
+          "rows": [
+            { "label": "01", "title": "ゲーム作品 A", "note": "ここにゲームの紹介が入ります" },
+            { "label": "02", "title": "ゲーム作品 B", "note": "ここにゲームの紹介が入ります" }
+          ]
+        },
+        "toybox": {
+          "title": "実験・習作", "sub": "思いつきで作ったもの", "draft": true,
+          "rows": [
+            { "label": "01", "title": "実験 A", "note": "ここに小さな作品が入ります" },
+            { "label": "02", "title": "実験 B", "note": "ここに小さな作品が入ります" }
+          ]
+        },
+        "camera": {
+          "title": "写真", "sub": "撮ったもの", "draft": true,
+          "rows": [
+            { "label": "01", "title": "写真 A", "note": "ここに写真が入ります" },
+            { "label": "02", "title": "写真 B", "note": "ここに写真が入ります" }
+          ]
+        }
+      }
+    },
+    "contact": {
+      "title": "Contact", "place": "玄関",
+      "items": {
+        "door": { "title": "間取りに戻る", "go": "#/" }
+      }
+    }
+  }
+}
+</script>
+
+<script src="assets/rooms.js"></script>
+<script src="assets/home.js"></script>
 </body>
 </html>

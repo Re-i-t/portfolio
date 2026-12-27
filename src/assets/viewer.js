@@ -82,7 +82,7 @@
     if (keyMap[e.key]) setDevice(keyMap[e.key]);
     if (e.key === 'ArrowLeft' && works[index - 1]) $('[data-prev]').click();
     if (e.key === 'ArrowRight' && works[index + 1]) $('[data-next]').click();
-    if (e.key === 'Escape') location.href = './';
+    if (e.key === 'Escape') $('.v-back').click();
   });
 
   new ResizeObserver(layout).observe(stage);
