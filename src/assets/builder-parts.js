@@ -11,7 +11,7 @@
   const toggle = (key, label) => ({ type: 'toggle', key, label });
   const select = (key, label, options) => ({ type: 'select', key, label, options });
   const list = (key, label, item, fields) => ({ type: 'list', key, label, item, fields });
-  const tone = select('tone', '背景', [['plain', 'なし'], ['soft', 'うすい色'], ['accent', 'メインの色']]);
+  const tone = select('tone', '背景', [['plain', 'なし'], ['soft', 'うすい色'], ['accent', 'メイン'], ['sub', 'サブ'], ['dark', '黒']]);
   const cols = select('cols', '横に並べる数', [['2', '2つ'], ['3', '3つ'], ['4', '4つ']]);
   const times = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 
@@ -94,9 +94,9 @@
     stats: {
       name: '数字で見る', group: '信頼を伝える', hint: '実績を数字で',
       icon: '<path d="M7 9v10M5 10l2-1M17 9h5v5h-5v5h5M29 9h5v10h-5M30 14h4"/>',
-      make: () => ({ tone: 'accent', title: '数字で見る', items: times(3, () => ({ num: '00', unit: '件', label: '何の数字かを書きます' })) }),
-      fields: [text('title', '見出し'), list('items', '数字', () => ({ num: '00', unit: '件', label: '何の数字かを書きます' }), [text('num', '数字'), text('unit', '単位'), text('label', '説明')]), tone],
-      render: (p, c) => `${head(c, p)}<div class="s-stats">${p.items.map((_, i) => `<div><b>${c.T(`items.${i}.num`, 'span')}<small>${c.T(`items.${i}.unit`, 'span')}</small></b>${c.T(`items.${i}.label`, 'p')}</div>`).join('')}</div>`,
+      make: () => ({ tone: 'accent', up: true, title: '数字で見る', items: times(3, () => ({ num: '00', unit: '件', label: '何の数字かを書きます' })) }),
+      fields: [text('title', '見出し'), list('items', '数字', () => ({ num: '00', unit: '件', label: '何の数字かを書きます' }), [text('num', '数字'), text('unit', '単位'), text('label', '説明')]), toggle('up', '表示されたときに数字が増えていく'), tone],
+      render: (p, c) => `${head(c, p)}<div class="s-stats" ${p.up ? 'data-up' : ''}>${p.items.map((_, i) => `<div><b>${c.T(`items.${i}.num`, 'span')}<small>${c.T(`items.${i}.unit`, 'span')}</small></b>${c.T(`items.${i}.label`, 'p')}</div>`).join('')}</div>`,
     },
     voices: {
       name: 'お客様の声', group: '信頼を伝える', hint: '感想を載せる', photos: 'items',
@@ -197,14 +197,13 @@
       text('name', 'サイト名'), area('note', '住所や連絡先など'),
       { ...list('menu', 'フッターのメニュー', () => ({ label: 'メニュー', to: '#' }), [text('label', '名前'), link('to', 'リンク先')]), auto: true },
       text('copy', 'コピーライト'),
-      select('tone', '背景', [['dark', '黒'], ['soft', 'うすい色'], ['accent', 'メインの色']]),
+      tone,
     ],
     render: (p, c) => `<div class="s-bottom"><div>${c.T('name', 'b')}${c.T('note', 'p')}</div><nav>${p.menu.map((m, i) => `<a href="${c.href(m.to)}">${c.T(`menu.${i}.label`, 'span')}</a>`).join('')}</nav>${c.T('copy', 'small')}</div>`,
   };
 
+  // 配色と動きは builder-more.js にある
   const THEME = [
-    { type: 'color', key: 'accent', label: 'メインの色' },
-    select('base', '背景の色', [['white', '白'], ['paper', '生成り'], ['dark', '黒']]),
     select('font', '文字の種類', [['gothic', 'ゴシック'], ['mincho', '明朝'], ['round', '丸ゴシック']]),
     select('radius', '角の丸み', [['0', 'なし'], ['8', '少し'], ['20', '大きく']]),
   ];
@@ -264,8 +263,8 @@
 
   /* ---------- 作るサイトの見た目 ---------- */
   const SITE_CSS = `
-.site{--bg:#fff;--fg:#1b1b1b;--mute:#666;--soft:color-mix(in srgb,var(--accent) 9%,var(--bg));--rule:color-mix(in srgb,var(--fg) 16%,transparent);container-type:inline-size;background:var(--bg);color:var(--fg);font-size:16px;line-height:1.9;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
-.site.base-paper{--bg:#f8f5ee}.site.base-dark{--bg:#161616;--fg:#f3f3f3;--mute:#aaa}
+.site{--bg:#fff;--fg:#1b1b1b;container-type:inline-size;background:var(--bg);color:var(--fg);font-size:16px;line-height:1.9;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+.site,.site .sec,.site .site-top,.site .site-bottom{--mute:color-mix(in srgb,var(--fg) 68%,var(--bg));--soft:color-mix(in srgb,var(--accent) 9%,var(--bg));--rule:color-mix(in srgb,var(--fg) 16%,transparent);--card:var(--bg)}
 .site.font-gothic{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif}
 .site.font-mincho{font-family:"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif}
 .site.font-round{font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c","Hiragino Sans",sans-serif}
@@ -331,7 +330,7 @@
 .site .s-media{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
 .site .s-media.is-right .ph{order:2}
 .site .s-media h2{font-size:26px;margin-bottom:16px}
-.site .s-features>div{padding:28px;border-radius:var(--r);background:var(--bg);color:var(--fg)}
+.site .s-features>div{padding:28px;border-radius:var(--r);background:var(--card);color:var(--fg)}
 .site .tone-plain .s-features>div{padding:24px 0 0;border-radius:0;border-top:2px solid var(--accent)}
 .site .s-features p,.site .s-cards p{margin-top:8px;font-size:15px}
 .site .s-cards h3{margin-top:18px}
@@ -341,7 +340,7 @@
 .site .s-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:32px 72px;text-align:center}
 .site .s-stats b{font-size:60px;line-height:1.2;font-variant-numeric:tabular-nums}
 .site .s-stats small{font-size:20px;margin-left:4px}
-.site .s-voices figure{display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:32px;background:var(--bg);color:var(--fg);border-radius:var(--r)}
+.site .s-voices figure{display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:32px;background:var(--card);color:var(--fg);border-radius:var(--r)}
 .site .tone-plain .s-voices figure{border:1px solid var(--rule)}
 .site .s-voices figcaption{display:flex;align-items:center;gap:14px;font-size:14px}
 .site .s-voices .ph{flex:none;width:52px;aspect-ratio:1;border-radius:50%}
@@ -359,7 +358,7 @@
 .site .s-steps i{width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--on);font-style:normal;font-weight:700;text-align:center;line-height:44px}
 .site .tone-accent .s-steps i{background:var(--on);color:var(--accent)}
 .site .s-steps h3{line-height:44px}
-.site .s-price>div{padding:36px 28px;background:var(--bg);color:var(--fg);border:1px solid var(--rule);border-radius:var(--r);text-align:center}
+.site .s-price>div{padding:36px 28px;background:var(--card);color:var(--fg);border:1px solid var(--rule);border-radius:var(--r);text-align:center}
 .site .s-price .is-main{border:3px solid var(--accent)}
 .site .s-price b{display:block;font-size:32px;line-height:1.4;margin:8px 0 16px}
 .site .s-price p{font-size:15px;line-height:2.2}
@@ -377,7 +376,7 @@
 .site .s-form :is(input,textarea){display:block;width:100%;margin-top:6px;padding:12px 14px;border:1px solid var(--rule);border-radius:min(var(--r),10px);background:var(--bg);color:var(--fg)}
 .site .s-form .btn{margin-top:12px}
 .site .sent{margin-top:14px;font-size:14px}
-.site .site-top{position:relative;z-index:3;background:var(--bg);border-bottom:1px solid var(--rule)}
+.site .site-top{position:relative;z-index:3;background:var(--bg);color:var(--fg);border-bottom:1px solid var(--rule)}
 .site .site-top.is-sticky{position:sticky;top:0}
 .site .s-top{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:72px;padding:12px 40px}
 .site .logo{font-weight:700;font-size:19px}
@@ -413,5 +412,5 @@
 .site .s-bottom{grid-template-columns:1fr}}
 `;
 
-  window.__BUILDER__ = { PARTS, HEADER, FOOTER, THEME, STARTERS, SITE_CSS, siteRuntime, esc };
+  window.__BUILDER__ = { PARTS, HEADER, FOOTER, THEME, STARTERS, SITE_CSS, siteRuntime, esc, h: { text, area, image, link, toggle, select, list, tone, cols, times, head } };
 })();

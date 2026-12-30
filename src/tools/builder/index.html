@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>サイト制作ツール | Studio</title>
-<style>body { visibility: hidden; background: #f6f5f2; }</style>
+<style>body { visibility: hidden; background: #f4f6f8; }</style>
 <link rel="stylesheet" href="../../assets/builder.css">
 </head>
 <body data-screen="start">
@@ -55,7 +55,7 @@
   <aside class="left" data-left aria-label="部品と構成">
     <div class="switch" role="group" aria-label="左の欄の表示"><button type="button" data-side="parts" aria-pressed="true">部品を足す</button><button type="button" data-side="order" aria-pressed="false">並び順</button></div>
     <section data-side-of="order" hidden><p class="help">つかんで動かすと、順番が変わります。</p><ol class="outline" data-outline></ol></section>
-    <section data-side-of="parts"><p class="help">押すと、選んでいるブロックの下に入ります。好きな場所へ運ぶこともできます。</p><div data-palette></div></section>
+    <section data-side-of="parts"><p class="help">押すと、選んでいるブロックの下に入ります。好きな場所へ運ぶこともできます。</p><input type="search" class="search" data-search placeholder="部品を探す" aria-label="部品を探す"><div data-palette></div><p class="help" data-nohit hidden>見つかりませんでした。別の言葉で探してみてください。</p></section>
   </aside>
 
   <main class="stage" data-stage aria-label="作っているページ">
@@ -72,6 +72,7 @@
 <input type="file" accept="image/*" multiple hidden data-file>
 <div class="toast" data-toast role="status"></div>
 <script src="../../assets/builder-parts.js"></script>
+<script src="../../assets/builder-more.js"></script>
 <script src="../../assets/builder.js"></script>
 </body>
 </html>

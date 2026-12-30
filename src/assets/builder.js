@@ -1,14 +1,13 @@
 // サイト制作ツールの編集画面。部品の定義は builder-parts.js
 // 作ったものと写真は、このブラウザの中（IndexedDB）だけに保存する。どこにも送信しない
 (() => {
-  const { PARTS, HEADER, FOOTER, THEME, STARTERS, SITE_CSS, siteRuntime, esc } = window.__BUILDER__;
+  const { PARTS, HEADER, FOOTER, THEME, STARTERS, SITE_CSS, siteRuntime, siteEffects, esc, ICONS, PALETTES, SWATCHES, MOTIONS, SPEEDS, FX } = window.__BUILDER__;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const uid = () => Math.random().toString(36).slice(2, 9);
   const clone = (v) => JSON.parse(JSON.stringify(v));
 
   const WIDTHS = { pc: 1280, tablet: 768, phone: 390 };
-  const COLORS = ['#1f5eff', '#0f8a6d', '#e4572e', '#c2356b', '#6b4bd1', '#b7791f', '#1b1b1b'];
   const MAX_PHOTO = 2000; // 写真の長辺（px）。大きすぎる写真はここまで縮める
   const HISTORY = 60;
 
@@ -25,6 +24,8 @@
   let sel = ''; // 選んでいるもの：ブロックの id / 'header' / 'footer' / ''（全体の設定）
   let device = innerWidth <= 860 ? 'phone' : 'pc'; // スマホで開いたときは、読める大きさで見せる
   let preview = false;
+  let panel = 'content'; // 右の欄で開いているタブ：content / color / motion
+  let openColor = ''; // 開いているカラーパレット
   const photos = new Map(); // 写真 id → { blob, url }
 
   const siteStyle = document.createElement('style');
@@ -81,13 +82,27 @@
     const block = page().blocks.find((b) => b.id === id);
     return block ? { def: PARTS[block.type], props: block.props, block } : null;
   }
-  const newBlock = (type) => ({ id: uid(), type, props: PARTS[type].make() });
+  const newBlock = (type) => ({ id: uid(), type, props: { ...PARTS[type].make(), look: {} } });
 
   function autoMenu(kind, pages) {
     if (kind === 'site') return pages.map((p) => ({ label: p.name, to: `page:${p.id}` }));
-    const skip = ['slider', 'hero', 'text', 'media', 'cta'];
+    const skip = ['slider', 'hero', 'screen', 'collage', 'text', 'media', 'cta', 'quote', 'marquee', 'banner', 'divider', 'float', 'buttons', 'countdown', 'sns', 'checklist'];
     return pages[0].blocks.filter((b) => !skip.includes(b.type)).slice(0, 5)
       .map((b) => ({ label: b.props.title || PARTS[b.type].name, to: `block:${b.id}` }));
+  }
+  const colorsOf = ({ accent, sub, bg, fg }) => ({ accent, sub, bg, fg });
+  // 以前のバージョンで保存したものを、いまの形にそろえる
+  function upgrade(saved) {
+    const old = { paper: { bg: '#f8f5ee', fg: '#1b1b1b' }, dark: { bg: '#161616', fg: '#f3f3f3' } }[saved.theme.base] ?? {};
+    const { base, ...theme } = saved.theme;
+    const withLook = (props) => ({ ...props, look: props.look ?? {} });
+    return {
+      ...saved,
+      theme: { ...colorsOf(PALETTES[0]), motion: 'none', hover: 'none', photo: 'none', ...old, ...theme },
+      header: withLook(saved.header),
+      footer: withLook(saved.footer),
+      pages: saved.pages.map((p) => ({ ...p, blocks: p.blocks.filter((b) => PARTS[b.type]).map((b) => ({ ...b, props: withLook(b.props) })) })),
+    };
   }
   function createDoc(kind, blank) {
     const pages = STARTERS[kind].map((p) => ({ id: uid(), name: p.name, file: p.file, blocks: blank ? [] : p.blocks.map(newBlock) }))
@@ -100,9 +115,9 @@
     pages.flatMap((p) => p.blocks).forEach((b) => { if (b.props.to === '#') b.props.to = goal; });
     return {
       kind, pages,
-      theme: { accent: COLORS[0], base: 'white', font: 'gothic', radius: '8' },
-      header: { name: 'サイト名', logo: '', menu: menu.filter((m) => m.to !== goal), button: blank ? '' : 'お問い合わせ', to: goal, layout: 'side', sticky: true },
-      footer: { name: 'サイト名', note: '住所や連絡先が入ります', menu: clone(menu), copy: '© サイト名', tone: 'dark' },
+      theme: { ...colorsOf(PALETTES[0]), font: 'gothic', radius: '8', motion: 'up', hover: 'lift', photo: 'zoom' },
+      header: { name: 'サイト名', logo: '', menu: menu.filter((m) => m.to !== goal), button: blank ? '' : 'お問い合わせ', to: goal, layout: 'side', sticky: true, look: {} },
+      footer: { name: 'サイト名', note: '住所や連絡先が入ります', menu: clone(menu), copy: '© サイト名', tone: 'dark', look: {} },
     };
   }
 
@@ -173,29 +188,72 @@
       B: (path, to) => (get(props, path) ? `<a class="btn" href="${esc(linkTo(get(props, to), exporting))}">${T(path, 'span')}</a>` : ''),
     };
   }
-  function onColor(hex) {
+  function luminance(hex) {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.32 ? '#141414' : '#ffffff';
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
-  const siteClass = () => `site base-${doc.theme.base} font-${doc.theme.font}`;
-  const siteVars = () => `--accent:${doc.theme.accent};--on:${onColor(doc.theme.accent)};--r:${doc.theme.radius}px`;
+  function contrast(a, b) {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  // その色の上に置く文字の色（白を優先し、読みにくいときは黒）
+  const onColor = (hex) => (contrast(hex, '#ffffff') >= 3.4 ? '#ffffff' : '#141414');
+  const siteClass = () => `site font-${doc.theme.font} hv-${doc.theme.hover} ph-${doc.theme.photo}`;
+  const siteVars = () => {
+    const t = doc.theme;
+    return `--accent:${t.accent};--on:${onColor(t.accent)};--sub:${t.sub};--onsub:${onColor(t.sub)};--bg:${t.bg};--fg:${t.fg};--r:${t.radius}px`;
+  };
+  // 部品ごとの色の指定。何も指定していなければ全体の配色に従う
+  const toneOf = (props) => (props.look.bg ? 'custom' : props.tone ?? 'plain');
+  function lookStyle(props) {
+    const { bg, fg, accent } = props.look;
+    const css = [];
+    if (bg) css.push(`--bg:${bg}`, `--fg:${fg || onColor(bg)}`);
+    else if (fg) css.push(toneOf(props) === 'plain' || toneOf(props) === 'soft' ? `--fg:${fg}` : '', `color:${fg}`);
+    if (accent) css.push(`--accent:${accent}`, `--on:${onColor(accent)}`);
+    return css.filter(Boolean).join(';');
+  }
 
+  // 波や斜めの区切りは、すぐ下のブロックの背景と同じ色にして、つながって見えるようにする
+  function edgeColor(b) {
+    const { blocks } = doc.pages.find((p) => p.blocks.includes(b)) ?? page();
+    const next = blocks[blocks.indexOf(b) + 1];
+    if (b.props.look.accent || !next) return b.props.look.accent || 'var(--soft)';
+    return { accent: doc.theme.accent, sub: doc.theme.sub, dark: '#161616', custom: next.props.look.bg }[toneOf(next.props)] ?? 'var(--soft)';
+  }
   function blockHtml(b, opt) {
     const def = PARTS[b.type];
-    return `<section id="b-${b.id}" class="sec tone-${b.props.tone ?? 'plain'} ${def.wide ? 'is-wide' : ''} ${opt.edit ? 'blk' : ''}" ${opt.edit ? `data-id="${b.id}"` : ''}><div class="in">${def.render(b.props, kit(b.props, opt))}</div></section>`;
+    const { look } = b.props;
+    const motion = look.motion || doc.theme.motion;
+    const still = motion === 'none' || def.cls === 'is-float' || b.type === 'divider';
+    const fx = look.fx ? `<div class="fx fx-${look.fx}" aria-hidden="true">${look.fx === 'orbs' ? '<i></i><i></i><i></i>' : ''}</div>` : '';
+    return `<section id="b-${b.id}" class="sec tone-${toneOf(b.props)} ${def.wide ? 'is-wide' : ''} ${def.cls ?? ''} sp-${look.speed || 'm'} ${opt.edit ? 'blk' : ''}" style="${lookStyle(b.props)}${b.type === 'divider' ? `;--edge:${edgeColor(b)}` : ''}" ${still ? '' : `data-anim="${motion}"`} ${opt.edit ? `data-id="${b.id}"` : ''}>${fx}<div class="in">${def.render(b.props, kit(b.props, opt))}</div></section>`;
   }
-  const headerHtml = (opt) => `<header class="site-top ${doc.header.sticky ? 'is-sticky' : ''} ${opt.edit ? 'blk' : ''}" ${opt.edit ? 'data-id="header"' : ''}>${HEADER.render(doc.header, kit(doc.header, opt))}</header>`;
-  const footerHtml = (opt) => `<footer class="site-bottom tone-${doc.footer.tone} ${opt.edit ? 'blk' : ''}" ${opt.edit ? 'data-id="footer"' : ''}>${FOOTER.render(doc.footer, kit(doc.footer, opt))}</footer>`;
+  const headerHtml = (opt) => `<header class="site-top ${doc.header.sticky ? 'is-sticky' : ''} ${opt.edit ? 'blk' : ''}" style="${lookStyle(doc.header)}" ${opt.edit ? 'data-id="header"' : ''}>${HEADER.render(doc.header, kit(doc.header, opt))}</header>`;
+  const footerHtml = (opt) => `<footer class="site-bottom tone-${toneOf(doc.footer)} ${opt.edit ? 'blk' : ''}" style="${lookStyle(doc.footer)}" ${opt.edit ? 'data-id="footer"' : ''}>${FOOTER.render(doc.footer, kit(doc.footer, opt))}</footer>`;
   const pageHtml = (p, opt) => `${headerHtml(opt)}<main>${p.blocks.map((b) => blockHtml(b, opt)).join('')}</main>${footerHtml(opt)}`;
 
+  const KEEP = '[data-slider], [data-tabs]';
+  // 編集中に、選んだ動きを1回だけ再生して見せる
+  function playMotion(id) {
+    const all = id ? [$(`.sec[data-id="${id}"]`, frame)] : $$('.sec', frame);
+    const els = all.filter((el) => el?.dataset.anim);
+    els.forEach((el) => { el.classList.remove('is-in'); el.classList.add('anim'); });
+    void frame.offsetWidth;
+    setTimeout(() => {
+      els.forEach((el) => el.classList.add('is-in'));
+      setTimeout(() => els.forEach((el) => el.classList.remove('anim', 'is-in')), 2600);
+    }, 60);
+  }
   function renderPage() {
-    const nows = new Map($$('[data-slider]', frame).map((el) => [el.closest('.sec').id, el.dataset.now]));
+    const nows = new Map($$(KEEP, frame).map((el) => [el.closest('.sec').id, el.dataset.now]));
     frame.className = `frame ${siteClass()}`;
     frame.style.cssText = siteVars();
     frame.innerHTML = pageHtml(page(), { edit: !preview });
     if (!page().blocks.length) $('main', frame).innerHTML = '<p class="blank">左の「部品を足す」から、最初のブロックを選んでください</p>';
-    nows.forEach((now, id) => { const el = $(`#${id} [data-slider]`, frame); if (el) el.dataset.now = now; });
+    nows.forEach((now, id) => { const el = $(`#${id} :is(${KEEP})`, frame); if (el) el.dataset.now = now; });
     siteRuntime(frame, preview);
+    siteEffects(frame, preview);
     markSelected();
     fit();
   }
@@ -203,12 +261,13 @@
   function renderTarget(id) {
     const old = $(`[data-id="${id}"]`, frame);
     if (!old) return;
-    const now = $('[data-slider]', old)?.dataset.now;
+    const now = $(KEEP, old)?.dataset.now;
     const box = document.createElement('div');
     const opt = { edit: true };
     box.innerHTML = id === 'header' ? headerHtml(opt) : id === 'footer' ? footerHtml(opt) : blockHtml(target(id).block, opt);
-    if (now) { const s = $('[data-slider]', box); if (s) s.dataset.now = now; }
+    if (now) { const s = $(KEEP, box); if (s) s.dataset.now = now; }
     siteRuntime(box, false);
+    siteEffects(box, false);
     old.replaceWith(box.firstElementChild);
     markSelected();
   }
@@ -234,7 +293,20 @@
     frame.style.setProperty('--inv', String(1 / scale));
     paper.style.width = `${width * scale}px`;
     paper.style.height = `${frame.offsetHeight * scale}px`;
+    pin();
   }
+  // 縮小表示の中では position: sticky の位置がずれるので、プレビュー中は自分で計算して固定する
+  function pin() {
+    const top = $('.site-top.is-sticky', frame);
+    const bottom = $('.is-float', frame);
+    [top, bottom].forEach((el) => { if (el) el.style.transform = ''; });
+    if (!preview) return;
+    const scale = 1 / Number(frame.style.getPropertyValue('--inv'));
+    const view = stage.getBoundingClientRect();
+    if (top) top.style.transform = `translateY(${Math.max(0, view.top - top.getBoundingClientRect().top) / scale}px)`;
+    if (bottom) bottom.style.transform = `translateY(${Math.min(0, view.bottom - bottom.getBoundingClientRect().bottom) / scale}px)`;
+  }
+  stage.addEventListener('scroll', pin, { passive: true });
   new ResizeObserver(fit).observe(stage);
   new ResizeObserver(fit).observe(frame);
 
@@ -246,7 +318,7 @@
   function renderOutline() {
     const row = (id, name, attrs = '') => `<li ${attrs} ${sel === id ? 'aria-current="true"' : ''}><button type="button" data-select="${id}">${esc(name)}</button></li>`;
     outline.innerHTML = [
-      row('', 'ページ全体の設定', 'class="is-fixed"'),
+      row('', 'サイト全体', 'class="is-fixed"'),
       row('header', 'ヘッダー・メニュー', 'class="is-fixed"'),
       ...page().blocks.map((b, i) => row(b.id, PARTS[b.type].name, `draggable="true" data-index="${i}" data-move="${b.id}"`)),
       row('footer', 'フッター', `class="is-fixed" data-index="${page().blocks.length}"`),
@@ -254,7 +326,7 @@
   }
   function renderPalette() {
     const groups = Map.groupBy ? Map.groupBy(Object.entries(PARTS), ([, p]) => p.group) : Object.entries(PARTS).reduce((m, e) => m.set(e[1].group, [...(m.get(e[1].group) ?? []), e]), new Map());
-    $('[data-palette]').innerHTML = [...groups].map(([name, parts]) => `<div class="group"><h3>${esc(name)}</h3><div>${parts.map(([key, p]) => `<button type="button" draggable="true" data-part="${key}" title="${esc(p.hint)}"><svg viewBox="0 0 40 30" aria-hidden="true">${p.icon}</svg>${esc(p.name)}</button>`).join('')}</div></div>`).join('');
+    $('[data-palette]').innerHTML = [...groups].map(([name, parts]) => `<div class="group"><h3>${esc(name)}</h3><div>${parts.map(([key, p]) => `<button type="button" draggable="true" data-part="${key}" data-words="${esc(`${p.name} ${p.hint} ${p.group}`)}" title="${esc(p.hint)}"><svg viewBox="0 0 40 30" aria-hidden="true">${p.icon}</svg>${esc(p.name)}</button>`).join('')}</div></div>`).join('');
   }
 
   /* ---------- 右：設定 ---------- */
@@ -278,8 +350,9 @@
       case 'text': return `<label class="field">${label}<input type="text" data-path="${path}" value="${esc(value)}"></label>`;
       case 'area': return `<label class="field">${label}<textarea data-path="${path}" rows="3">${esc(value)}</textarea></label>`;
       case 'toggle': return `<label class="check"><input type="checkbox" data-path="${path}" ${value ? 'checked' : ''}>${esc(f.label)}</label>`;
-      case 'select': return `<label class="field">${label}<select data-path="${path}">${f.options.map(([v, l]) => `<option value="${v}" ${String(value) === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-      case 'color': return `<div class="field">${label}<div class="colors">${COLORS.map((c) => `<button type="button" data-color="${c}" style="background:${c}" aria-label="色 ${c}" aria-pressed="${c === value}"></button>`).join('')}<input type="color" data-path="${path}" value="${esc(value)}" aria-label="ほかの色を選ぶ"></div></div>`;
+      case 'select': return `<label class="field">${label}<select data-path="${path}">${f.options.map(([v, l]) => `<option value="${v}" ${String(value ?? '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
+      case 'date': return `<label class="field">${label}<input type="date" data-path="${path}" value="${esc(value)}"></label>`;
+      case 'icon': return `<div class="field">${label}<div class="icons">${Object.entries(ICONS).map(([k, d]) => `<button type="button" data-icon="${k}" data-at="${path}" aria-label="アイコン ${k}" aria-pressed="${k === value}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg></button>`).join('')}</div></div>`;
       case 'link': {
         const { html, isUrl } = linkOptions(value);
         return `<label class="field">${label}<select data-link="${path}">${html}</select></label>${isUrl ? `<label class="field"><span>URL</span><input type="text" data-path="${path}" value="${esc(value)}" placeholder="https://"></label>` : ''}`;
@@ -296,15 +369,58 @@
       default: return '';
     }
   }
+  // 色を1つ選ぶ欄。押すとカラーパレットが開く
+  function colorHtml(path, label, value, fallback) {
+    const shown = value || fallback;
+    const { theme } = doc;
+    const chip = (c, name = c) => `<button type="button" data-color="${c}" data-at="${path}" style="background:${c}" aria-label="${esc(name)}" title="${esc(name)}" aria-pressed="${c === value}"></button>`;
+    return `<details class="color" data-cp="${path}" ${openColor === path ? 'open' : ''}><summary><i style="background:${shown}"></i><span>${esc(label)}</span><small>${value ? value : '全体に合わせる'}</small></summary>
+      <div class="pop"><p>このサイトの色</p><div class="mine">${chip(theme.accent, 'メイン')}${chip(theme.sub, 'サブ')}${chip(theme.bg, '背景')}${chip(theme.fg, '文字')}</div>
+      <p>カラーパレット</p><div class="swatches">${SWATCHES.map((c) => chip(c)).join('')}</div>
+      <div class="free"><input type="color" data-path="${path}" value="${shown}" aria-label="自由に色を選ぶ"><input type="text" data-hex="${path}" value="${shown}" maxlength="7" spellcheck="false" aria-label="色番号">${path.startsWith('look.') && value ? `<button type="button" class="small" data-clear="${path}">全体に合わせる</button>` : ''}</div></div></details>`;
+  }
+  function warning() {
+    const t = sel ? target()?.props.look : null;
+    const bg = t?.bg || (!t || ['plain', undefined].includes(target().props.tone) ? doc.theme.bg : '');
+    const fg = t ? t.fg : doc.theme.fg;
+    return bg && fg && contrast(bg, fg) < 4.5 ? '背景と文字の色が近く、読みにくい組み合わせです。' : '';
+  }
+  const warnHtml = () => `<p class="warn" data-warn>${warning()}</p>`;
+  function colorPanel(t) {
+    const { props } = t;
+    const { theme } = doc;
+    const tones = [['plain', 'なし', theme.bg], ['soft', 'うすい色', `color-mix(in srgb, ${theme.accent} 9%, ${theme.bg})`], ['accent', 'メイン', theme.accent], ['sub', 'サブ', theme.sub], ['dark', '黒', '#161616']];
+    return `${props.tone === undefined ? '' : `<div class="field"><span>背景</span><div class="tones">${tones.map(([k, name, c]) => `<button type="button" data-tone="${k}" aria-pressed="${!props.look.bg && props.tone === k}"><i style="background:${c}"></i>${name}</button>`).join('')}</div></div>`}
+      <h3>この部品だけの色</h3>
+      ${colorHtml('look.bg', '背景', props.look.bg, theme.bg)}${colorHtml('look.fg', '文字', props.look.fg, theme.fg)}${colorHtml('look.accent', 'ボタン・飾り', props.look.accent, theme.accent)}${warnHtml()}`;
+  }
+  function motionPanel(t) {
+    const name = MOTIONS.find(([k]) => k === doc.theme.motion)[1];
+    const f = (key, label, options) => fieldHtml({ type: 'select', key: `look.${key}`, label, options }, t.props);
+    return `${f('motion', '現れる動き', [['', `全体に合わせる（${name}）`], ...MOTIONS])}${f('speed', '動きの速さ', [['s', SPEEDS[0][1]], ['', SPEEDS[1][1]], ['l', SPEEDS[2][1]]])}
+      <button type="button" class="small" data-play>動きを見る</button><h3>背景の動き・模様</h3>${f('fx', '背景', FX)}`;
+  }
+  function themePanel() {
+    const p = page();
+    const { theme } = doc;
+    const same = (x) => ['accent', 'sub', 'bg', 'fg'].every((k) => x[k] === theme[k]);
+    const part = (...keys) => THEME.filter((f) => keys.includes(f.key)).map((f) => fieldHtml(f, theme)).join('');
+    if (panel === 'color') {
+      return `<h3>配色セット</h3><div class="palettes">${PALETTES.map((x, i) => `<button type="button" data-palette="${i}" aria-pressed="${same(x)}"><span><i style="background:${x.accent}"></i><i style="background:${x.sub}"></i><i style="background:${x.bg}"></i><i style="background:${x.fg}"></i></span>${esc(x.name)}</button>`).join('')}</div>
+        <h3>1色ずつ決める</h3>${colorHtml('accent', 'メイン', theme.accent)}${colorHtml('sub', 'サブ', theme.sub)}${colorHtml('bg', '背景', theme.bg)}${colorHtml('fg', '文字', theme.fg)}${warnHtml()}`;
+    }
+    if (panel === 'motion') return `${part('motion')}<button type="button" class="small" data-play>動きを見る</button><h3>触れたときの反応</h3>${part('hover', 'photo')}<p class="help">触れたときの反応は、ページの上でそのまま試せます。</p>`;
+    return `${part('font', 'radius')}${doc.kind === 'site' ? `<h3>いま開いているページ</h3><label class="field"><span>ページの名前</span><input type="text" data-pagename value="${esc(p.name)}"></label>${doc.pages.length > 1 ? '<button type="button" class="small" data-act="delpage">このページを削除</button>' : ''}` : ''}`;
+  }
   function renderSettings() {
     const t = sel ? target() : null;
-    if (t) {
-      right.innerHTML = `<h2>${esc(t.def.name)}</h2><p class="help">${esc(t.def.note ?? '文字は、ページの上で直接書き換えることもできます。')}</p>${t.def.fields.map((f) => fieldHtml(f, t.props)).join('')}`;
-    } else {
-      const p = page();
-      right.innerHTML = `<h2>ページ全体の設定</h2><p class="help">色や文字の種類は、すべてのブロックに反映されます。</p>${THEME.map((f) => fieldHtml(f, doc.theme)).join('')}
-        ${doc.kind === 'site' ? `<h3>いま開いているページ</h3><label class="field"><span>ページの名前</span><input type="text" data-pagename value="${esc(p.name)}"></label>${doc.pages.length > 1 ? '<button type="button" class="small" data-act="delpage">このページを削除</button>' : ''}` : ''}`;
-    }
+    const tabs = [['content', t ? '内容' : '基本'], ['color', '色'], ...(!t || t.block ? [['motion', '動き']] : [])];
+    if (!tabs.some(([k]) => k === panel)) panel = 'content';
+    const body = !t ? themePanel()
+      : panel === 'color' ? colorPanel(t)
+        : panel === 'motion' ? motionPanel(t)
+          : `<p class="help">${esc(t.def.note ?? '文字は、ページの上で直接書き換えることもできます。')}</p>${t.def.fields.filter((f) => f.key !== 'tone').map((f) => fieldHtml(f, t.props)).join('')}`;
+    right.innerHTML = `<h2>${t ? esc(t.def.name) : 'サイト全体'}</h2><div class="switch" role="group" aria-label="設定の種類">${tabs.map(([k, l]) => `<button type="button" data-panel="${k}" aria-pressed="${k === panel}">${l}</button>`).join('')}</div>${body}`;
   }
   function renderAll() {
     renderPages();
@@ -326,11 +442,16 @@
   }
 
   /* ---------- ブロックの操作 ---------- */
+  // 「追いかけるボタン」は最後にないと追いかけないので、ほかの部品はその手前に入れる
+  function lastPlace() {
+    const i = page().blocks.findIndex((b) => PARTS[b.type].cls === 'is-float');
+    return i < 0 ? page().blocks.length : i;
+  }
   function addPart(type, index) {
     const i = page().blocks.findIndex((b) => b.id === sel);
     const where = index ?? (sel === 'header' ? 0 : i < 0 ? page().blocks.length : i + 1);
     const block = newBlock(type);
-    page().blocks.splice(where, 0, block);
+    page().blocks.splice(Math.min(PARTS[type].cls === 'is-float' ? page().blocks.length : where, lastPlace()), 0, block);
     sel = block.id;
     record();
     renderAll();
@@ -556,7 +677,12 @@
 
   /* ---------- 設定欄 ---------- */
   const settingsRoot = () => (sel ? target().props : doc.theme);
-  const refresh = () => { if (sel) renderTarget(sel); else renderPage(); };
+  const refresh = () => {
+    if (!sel) { renderPage(); return; }
+    renderTarget(sel);
+    const above = page().blocks[page().blocks.findIndex((b) => b.id === sel) - 1];
+    if (above?.type === 'divider') renderTarget(above.id);
+  };
   right.addEventListener('input', (e) => {
     const el = e.target;
     if (el.matches('[data-pagename]')) {
@@ -576,17 +702,47 @@
       renderSettings();
       return;
     }
+    if (el.dataset.hex) {
+      if (!/^#[0-9a-f]{6}$/i.test(el.value)) return;
+      set(settingsRoot(), el.dataset.hex, el.value.toLowerCase());
+      record(`${sel}/${el.dataset.hex}`);
+      refresh();
+      syncColor(el);
+      return;
+    }
     if (!el.dataset.path) return;
     set(settingsRoot(), el.dataset.path, el.type === 'checkbox' ? el.checked : el.value);
     record(`${sel}/${el.dataset.path}`);
     refresh();
+    if (el.type === 'color') syncColor(el);
+    if (/motion$|speed$/.test(el.dataset.path)) playMotion(sel);
   });
+  // 色を動かしている間は欄を作り直さず、見本と番号だけを合わせる
+  function syncColor(el) {
+    const box = el.closest('.color');
+    $('summary i', box).style.background = el.value;
+    $('summary small', box).textContent = el.value;
+    $$('[data-hex], input[type=color]', box).forEach((x) => { if (x !== el) x.value = el.value; });
+    $('[data-warn]', right).textContent = warning();
+  }
+  right.addEventListener('toggle', (e) => {
+    if (!e.target.matches('.color')) return;
+    if (e.target.open) {
+      openColor = e.target.dataset.cp;
+      $$('.color[open]', right).forEach((d) => { if (d !== e.target) d.open = false; });
+    } else if (openColor === e.target.dataset.cp && e.target.isConnected) openColor = '';
+  }, true);
   right.addEventListener('click', (e) => {
     const el = e.target.closest('button');
     if (!el) return;
     const d = el.dataset;
     if (d.pick) { pick(sel, d.pick); return; }
-    if (d.color) doc.theme.accent = d.color;
+    if (d.panel) { panel = d.panel; renderSettings(); right.scrollTop = 0; return; }
+    if (d.play !== undefined) { playMotion(sel); return; }
+    if (d.color) set(settingsRoot(), d.at, d.color);
+    else if (d.icon) set(settingsRoot(), d.at, d.icon);
+    else if (d.palette) Object.assign(doc.theme, colorsOf(PALETTES[d.palette]));
+    else if (d.tone) { const t = target().props; t.tone = d.tone; t.look.bg = ''; t.look.fg = ''; }
     else if (d.clear) set(settingsRoot(), d.clear, '');
     else if (d.automenu) set(settingsRoot(), d.automenu, autoMenu(doc.kind, doc.pages));
     else if (d.list) {
@@ -668,6 +824,15 @@
       fit();
     } else if (d.start) start(el.closest('[data-kind]').dataset.kind, d.start);
   });
+  $('[data-search]').addEventListener('input', (e) => {
+    const word = e.target.value.trim().toLowerCase();
+    $$('.group').forEach((g) => {
+      const parts = $$('[data-part]', g);
+      parts.forEach((b) => { b.hidden = !b.dataset.words.toLowerCase().includes(word); });
+      g.hidden = parts.every((b) => b.hidden);
+    });
+    $('[data-nohit]').hidden = $$('.group').some((g) => !g.hidden);
+  });
   document.addEventListener('keydown', (e) => {
     if (!doc || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.isComposing) return;
     e.preventDefault();
@@ -699,7 +864,7 @@
 <div class="${siteClass()}" style="${siteVars()}">
 ${pageHtml(p, { exporting: p.id, src })}
 </div>
-<script>(${siteRuntime.toString()})(document, true);</script>
+<script>(${siteRuntime.toString()})(document, true);(${siteEffects.toString()})(document, true);</script>
 </body>
 </html>
 `;
@@ -782,8 +947,9 @@ ${pageHtml(p, { exporting: p.id, src })}
         const blob = await store('photos', 'readonly', (s) => s.get(id)).catch(() => null);
         if (blob) photos.set(id, { blob, url: URL.createObjectURL(blob) });
       }));
-      doc = saved;
+      doc = upgrade(saved);
     } else doc = createDoc(kind, way === 'blank');
+    panel = 'content';
     pageId = doc.pages[0].id;
     sel = '';
     past = [];
