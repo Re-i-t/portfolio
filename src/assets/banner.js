@@ -1152,7 +1152,8 @@
 
   /* ---------- ボタン ---------- */
   const acts = {
-    home: async () => { stopTyping(); await saveNow(); doc = null; openStart(); },
+    // 保存が返ってこなくても、必ず最初の画面へ移る
+    home: async () => { stopTyping(); await Promise.race([saveNow(), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}); doc = null; openStart(); },
     undo: () => travel(-1),
     redo: () => travel(1),
     addpage: () => { $('[data-sizes-list]').innerHTML = mediaHtml(doc.boards.map((b) => b.preset)); $('[data-sizes]').showModal(); },

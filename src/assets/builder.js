@@ -1080,7 +1080,8 @@
       renderTune();
       markSelected();
     },
-    home: async () => { await saveNow(); if (preview) acts.preview(); doc = null; openStart(); },
+    // 保存が返ってこなくても、必ず最初の画面へ移る
+    home: async () => { await Promise.race([saveNow(), new Promise((r) => setTimeout(r, 1500))]); if (preview) acts.preview(); doc = null; openStart(); },
     undo: () => travel(-1),
     redo: () => travel(1),
     preview: () => {
