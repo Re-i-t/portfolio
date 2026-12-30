@@ -9,7 +9,7 @@
 
 - `src/index.html` = 間取り図と、部屋の中身の文章（`home-content` の JSON）。文章の差し替えはこの JSON だけでよい
 - `src/assets/rooms.js` = 部屋の SVG イラスト、`home.js` = 動き、`home.css` = 見た目（`style.css` は隠しページとビューア用で、トップでは使わない）
-- Studio のツール（モニター＝クリエイティブ制作ツール、本棚＝用語集）は `src/tools/` にある。画面の骨組みと配色は `assets/builder.css`、保存・ZIP は `assets/tool-kit.js` を共有する
+- Studio のツール（モニター＝クリエイティブ制作ツール、本棚＝用語集、壁のボード＝デザインレシピ）は `src/tools/` にある。画面の骨組みと配色は `assets/builder.css`、保存・ZIP は `assets/tool-kit.js` を共有する
   - `builder/` = 入口とサイト制作。パーツは `builder-parts.js`・`builder-more.js`・`builder-ui.js`（検索バーやカレンダーなどの小さなパーツ）。`PARTS` に足すと一覧・設定欄・書き出しに反映。配色セットは `builder-more.js`、編集画面は `builder.js`
     - パーツごとのデザイン（ガラス・凹凸など）と、動きの選択肢・見本カードは `builder-skins.js`。`skin()` を1つ足すと全パーツで選べる
     - 小さなパーツは役割のクラス（`u-box` 台、`u` 押すもの、`u-in` 入力欄、`u-b` 主ボタン）で組むと、どのデザインも効く
@@ -17,6 +17,10 @@
   - `banner/` = バナー制作。サイズ・ひな形・パーツは `banner-data.js`、編集画面は `banner.js`（表示と書き出しは同じ `paint()`）
   - テイスト（色・書体・質感・動きのセット）は `tastes.js` に1つずつ `add()` で足すと両ツールに出る。サイト用は CSS、バナー用は `cv` の指定で、`cv` を描く処理は `banner-taste.js`。書体の一覧も `tastes.js` の `FONT_GROUPS`（両ツール共通）
   - `glossary/` = 用語集とプロンプト作成。用語と作業の型は `glossary-data.js`（1行1語）、画面は `glossary.js`
+  - `recipe/` = デザインレシピ（画風・雰囲気・レイアウトなどを選んで画像用プロンプトを作る）。選択肢は `recipe-data.js`、組み立ては `recipe-core.js`（DOM を使わない）、画面と見本の絵は `recipe.js`
+    - Claude Code のスキル `~/.claude/skills/design-prompt/` も `recipe-data.js`・`recipe-core.js` を読む。選択肢はここだけ直せばよい
+    - 他人が公開したプロンプトの本文は載せない（リポジトリは公開）。文章はすべて自作にする
+  - どのツールも左上に `.to-home`（ポートフォリオに戻る）を置く
 - `assets/` の JS / CSS は暗号化されない。名前・経歴・連絡先などは必ず `index.html` 側に書く
 
 ## 競馬予想ページへの記録を頼まれたら

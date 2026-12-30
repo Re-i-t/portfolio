@@ -1,0 +1,82 @@
+/* デザインレシピ。骨組みと配色は builder.css、プロンプト欄は glossary.css を共有する */
+.recipe [data-nav] button { align-items: center; }
+.recipe [data-nav] i { flex: none; width: 20px; height: 20px; display: grid; place-content: center; border-radius: 50%; background: #e9edf1; font: 600 11px/1 "Inter", sans-serif; }
+.recipe [data-nav] [aria-pressed="true"] i { background: var(--ui); color: #fff; }
+.recipe [data-nav] span { flex: 1; }
+.recipe [data-nav] i + span { flex: none; }
+.recipe [data-nav] i ~ small { flex: 1; min-width: 0; text-align: right; }
+.recipe [data-nav] small { max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.recipe .wrap { max-width: 1040px; margin: 0 auto; }
+.recipe .stage p { margin-top: 0; }
+
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.opts.is-wide { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.opts.is-dest { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.opt { display: flex; flex-direction: column; gap: 2px; padding: 0 0 10px; border: 1px solid var(--line); border-radius: var(--round); background: #fff; text-align: left; overflow: hidden; transition: border-color .15s; }
+button.opt:hover { border-color: #9fb0bd; }
+.stage .opt[aria-pressed="true"] { border-color: var(--ui); box-shadow: 0 0 0 1px var(--ui); }
+.opt > svg { display: block; width: 100%; margin-bottom: 8px; }
+.opt > :is(b, small, em, .row) { padding: 0 12px; }
+.opt b { font-size: 14px; line-height: 1.5; }
+.opt small { color: var(--sub); font-size: 12px; line-height: 1.6; }
+.opt em { margin-top: 6px; color: var(--ui-dark); font-style: normal; font-size: 12px; font-weight: 600; }
+.is-dest .opt { padding-top: 12px; }
+.is-layout .opt > svg { height: 150px; background: #e6eaee; padding: 8px; }
+.is-wide .opt > svg { max-height: 220px; background: #e6eaee; }
+.bars { display: flex; height: 56px; margin-bottom: 8px; }
+.glyph { display: grid; place-content: center; height: 72px; margin-bottom: 6px; background: var(--back); color: var(--ink); white-space: nowrap; }
+.glyph.is-out { color: transparent; -webkit-text-stroke: 1.2px var(--ink); }
+
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.chips > span { color: var(--sub); font-size: 13px; }
+.stage .chip { padding: 7px 14px; border: 1px solid var(--line); border-radius: 99px; background: #fff; font-size: 13px; }
+.stage .chip:hover { border-color: #9fb0bd; }
+.stage .chip[aria-pressed="true"] { border-color: var(--ui); background: var(--ui-soft); color: var(--ui-dark); font-weight: 600; }
+
+.recipe .form { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; }
+.recipe .form.is-one { grid-template-columns: 1fr; }
+.recipe .field { display: block; margin-bottom: 12px; }
+.recipe .field > span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; }
+.recipe .field > small { display: block; margin-top: 4px; color: var(--sub); font-size: 12px; }
+.recipe .stage :is(input[type=text], textarea, select) { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: inherit; font: inherit; }
+.recipe .stage input[type=color] { width: 52px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.recipe .row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.recipe .kept .row select { width: auto; padding: 5px 8px; font-size: 13px; }
+.recipe .kept p { white-space: pre-line; -webkit-line-clamp: 4; }
+.recipe .kept.is-on { border-color: var(--ui); }
+.check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.check input { flex: none; width: 17px; height: 17px; margin: 3px 0 0; accent-color: var(--ui); }
+.check small { display: block; color: var(--sub); font-size: 12px; }
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+.quoted { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 10px 14px; border-radius: var(--round); background: var(--ui-soft); }
+.stage .quoted p { flex: 1; margin: 0; }
+.next { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
+.stage .next button { padding: 11px 24px; border: 1px solid var(--line); border-radius: var(--round); background: #fff; font-weight: 600; }
+.stage .next .go { background: var(--ui); border-color: var(--ui); color: #fff; }
+.stage .next .go:hover { background: var(--ui-dark); }
+.stage .next .line:hover { border-color: var(--ui); }
+
+.plan { margin: 0; padding: 0; list-style: none; counter-reset: n; border-top: 1px solid var(--line); }
+.plan li { counter-increment: n; display: grid; grid-template-columns: 28px 120px 1fr; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.plan li::before { content: counter(n); color: var(--sub); }
+.better { width: 100%; border-collapse: collapse; background: #fff; }
+.better :is(th, td) { width: 50%; padding: 11px 14px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.better th { font-size: 13px; background: var(--back); }
+
+.show { display: grid; place-items: center; padding: 14px; margin-bottom: 8px; border-radius: var(--round); background: #e6eaee; }
+.show svg { display: block; max-width: 100%; max-height: 330px; box-shadow: 0 4px 18px rgb(23 33 43 / .16); }
+.show svg[viewBox] { width: auto; height: 330px; }
+.right .warn { margin: 8px 0; padding: 8px 12px; border-radius: 6px; background: #fdf1e3; color: #7a4310; font-size: 13px; }
+.right h3 { margin: 16px 0 8px; font-size: 14px; }
+
+.recipe .send .go { grid-column: 1 / -1; }
+
+@media (max-width: 860px) {
+  .opts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .opts.is-dest { grid-template-columns: 1fr; }
+  .recipe .form, .checks { grid-template-columns: minmax(0, 1fr); }
+  .recipe .stage :is(input[type=text], textarea, select) { font-size: 16px; }
+  .plan li { grid-template-columns: 28px 1fr; }
+  .plan li span { grid-column: 2; }
+  .stage .next .go { flex: 1; }
+}
