@@ -62,7 +62,7 @@
 
   window.__BANNER_TASTE__ = ({ color, onColor, boxPath }) => {
     const palette = (v, extra = {}) => ({ a: color('accent'), s: color('sub'), b: color('bg'), f: color('fg'), w: '#ffffff', k: '#141414', k2: '#8d97c4', ad: mix(color('accent'), '#000000', .55), ...extra })[v] ?? v;
-    // その部品の色から決まる色。pop は「文字色だったらメインの色に変える」
+    // そのパーツの色から決まる色。pop は「文字色だったらメインの色に変える」
     function tones(token) {
       const self = color(token);
       const on = token === 'on' || token === 'onsub';
@@ -173,6 +173,14 @@
         soft: (o, blur, dy, w = 0) => { c.save(); c.shadowColor = `rgb(40 20 30/${o})`; c.shadowBlur = u * blur * zoom; c.shadowOffsetY = u * dy * zoom; if (w) m.line(c, '#fff', u * w * 2, 0, 0); m.fill(c, tone.self, 0, 0); c.restore(); },
         ext: (v, dx, dy) => { const n = Math.min(40, Math.max(1, Math.ceil(Math.hypot(dx, dy) * u * zoom))); for (let i = n; i > 0; i -= 1) m.fill(c, col(v), u * dx * i / n, u * dy * i / n); },
         glow: (v, blur, n) => lit(col(v), u * blur, n + 1, () => m.fill(c, col(v), 0, 0)),
+        // 下地と同じ色のまま、左上の光と右下の影だけで浮き上がらせる
+        relief: (v, q = 1) => {
+          const base = color('bg'); const night = bright(base) < .5;
+          [[mix(base, '#ffffff', night ? .82 : .1), -1], [mix(base, night ? '#000000' : '#1c2a44', night ? .3 : .68), 1]].forEach(([hex, d]) => {
+            c.save(); c.shadowColor = hex; c.shadowBlur = u * .11 * q * zoom; c.shadowOffsetX = c.shadowOffsetY = u * .05 * q * d * zoom; m.fill(c, col(v), 0, 0); m.fill(c, col(v), 0, 0); c.restore();
+          });
+          m.fill(c, col(v), 0, 0);
+        },
         grad: (stops, side) => m.fill(c, grade(c, stops.map((v, i) => [i / (stops.length - 1), col(v)]), side), 0, 0),
         puff: (v, matte) => aside((o) => {
           const base = col(v);
@@ -278,6 +286,9 @@
       [1, .8, .55].forEach((k) => { smooth(c, [...Array(14)].map((_, i) => { const q = r * k * (.75 + rand() * .45); return [x + Math.cos(i / 14 * TAU) * q, y + Math.sin(i / 14 * TAU) * q * .8]; })); c.fillStyle = fade(hex, o * .5); c.fill(); if (k === 1) { c.strokeStyle = fade(mix(hex, '#000000', .8), o * .5); c.lineWidth = r * .015; c.stroke(); } });
     }
     const SCENE = {
+      bumps: (c, W, H, u, col, { n, q = 1 }, zoom) => { const base = color('bg'); const night = bright(base) < .5; const d = u * .018 * q; [[0, .06, .2], [1, .1, .15], [.96, 1, .24], [.05, .98, .13]].slice(0, n).forEach(([x, y, r]) => { [[mix(base, '#ffffff', night ? .86 : .1), -1], [mix(base, night ? '#000000' : '#1c2a44', night ? .35 : .76), 1]].forEach(([hex, s]) => { c.save(); c.shadowColor = hex; c.shadowBlur = d * 2.4 * zoom; c.shadowOffsetX = c.shadowOffsetY = d * s * zoom; c.fillStyle = base; c.beginPath(); c.arc(x * W, y * H, u * r, 0, TAU); c.fill(); c.restore(); }); }); },
+      tiles: (c, W, H, u, col, { cs }, zoom) => { const s = u * .22; [[-s * .4, -s * .4], [-s * .4, s * .7], [W - s * .6, H - s * .6], [W - s * 1.7, H - s * .6], [W - s * .6, H - s * 1.7]].forEach(([x, y], i) => { c.save(); c.shadowColor = 'rgb(0 0 0/.14)'; c.shadowBlur = u * .03 * zoom; c.shadowOffsetY = u * .01 * zoom; c.fillStyle = col(cs[i % cs.length]); c.beginPath(); c.roundRect(x, y, s, s, s * .22); c.fill(); c.restore(); }); },
+      steel: (c, W, H) => { const g = c.createLinearGradient(0, 0, W, H); ['#f4f6f9', '#cfd5de', '#f2f4f7', '#bcc4d0', '#eef0f4', '#d2d8e1'].forEach((v, i) => g.addColorStop(i / 5, v)); c.fillStyle = g; c.fillRect(0, 0, W, H); },
       blobs: (c, W, H, u, col, { cs, o }) => { const at = [[.06, .1], [.95, .22], [.1, .85], [.85, .95], [.5, .5]]; cs.forEach((v, i) => blobAt(c, at[i][0] * W, at[i][1] * H, Math.max(W, H) * .42, col(v), o)); },
       noise: (c, W, H, u, col, { o, c: v = 'k' }) => { c.globalAlpha *= o * .5; c.fillStyle = pattern(c, 'grain', u * .5, col(v)); c.fillRect(0, 0, W, H); },
       stripe: (c, W, H, u, col, { c: v, o }) => { c.fillStyle = fade(col(v), o); const g = u / 10; for (let x = -H; x < W; x += g * 2) { c.beginPath(); c.moveTo(x, H); c.lineTo(x + H, 0); c.lineTo(x + H + g, 0); c.lineTo(x + g, H); c.fill(); } },

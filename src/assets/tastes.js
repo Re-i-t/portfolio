@@ -28,7 +28,37 @@
     shippori: ['上品な明朝', `"Shippori Mincho",serif`, 'Shippori+Mincho:wght@400;700;800'],
     antique: ['アンティーク明朝', `"Zen Antique",serif`, 'Zen+Antique', 1],
     boku: ['筆文字', `"Yuji Boku",serif`, 'Yuji+Boku', 1],
+    notosans: ['定番のゴシック', `"Noto Sans JP",${SANS}`, 'Noto+Sans+JP:wght@400;700;900'],
+    mplus: ['すっきり細身', `"M PLUS 1p",${SANS}`, 'M+PLUS+1p:wght@400;700;900'],
+    mplusr: ['なめらかな丸ゴシック', `"M PLUS Rounded 1c",${SANS}`, 'M+PLUS+Rounded+1c:wght@400;700;900'],
+    biz: ['読みやすいUD', `"BIZ UDPGothic",${SANS}`, 'BIZ+UDPGothic:wght@400;700'],
+    plex: ['知的なゴシック', `"IBM Plex Sans JP",${SANS}`, 'IBM+Plex+Sans+JP:wght@400;700'],
+    line: ['やわらかいゴシック', `"LINE Seed JP",${SANS}`, 'LINE+Seed+JP:wght@400;700'],
+    murecho: ['のびやかなゴシック', `"Murecho",${SANS}`, 'Murecho:wght@400;700;900'],
+    notoserif: ['定番の明朝', `"Noto Serif JP","Hiragino Mincho ProN","Noto Serif JP",serif`, 'Noto+Serif+JP:wght@400;700;900'],
+    zenmin: ['やわらかい明朝', `"Zen Old Mincho","Hiragino Mincho ProN","Noto Serif JP",serif`, 'Zen+Old+Mincho:wght@400;700;900'],
+    tokumin: ['力強い明朝', `"Kaisei Tokumin","Hiragino Mincho ProN","Noto Serif JP",serif`, 'Kaisei+Tokumin:wght@400;700'],
+    inter: ['Inter', `"Inter",${SANS}`, 'Inter:wght@400;700;900'],
+    mont: ['Montserrat', `"Montserrat",${SANS}`, 'Montserrat:wght@400;700;900'],
+    poppins: ['Poppins', `"Poppins",${SANS}`, 'Poppins:wght@400;700;900'],
+    space: ['Space Grotesk', `"Space Grotesk",${SANS}`, 'Space+Grotesk:wght@400;700'],
+    syne: ['Syne', `"Syne",${SANS}`, 'Syne:wght@400;700'],
+    unbounded: ['Unbounded', `"Unbounded",${SANS}`, 'Unbounded:wght@400;700'],
+    oswald: ['Oswald', `"Oswald",${SANS}`, 'Oswald:wght@400;700'],
+    mono: ['JetBrains Mono', `"JetBrains Mono",${SANS}`, 'JetBrains+Mono:wght@400;700'],
+    bebas: ['Bebas Neue', `"Bebas Neue",${SANS}`, 'Bebas+Neue', 1],
+    playfair: ['Playfair Display', `"Playfair Display","Hiragino Mincho ProN","Noto Serif JP",serif`, 'Playfair+Display:wght@400;700;900'],
+    cormorant: ['Cormorant', `"Cormorant Garamond","Hiragino Mincho ProN","Noto Serif JP",serif`, 'Cormorant+Garamond:wght@400;700'],
   };
+  // 書体を選ぶ欄での並び
+  const FONT_GROUPS = [
+    ['ゴシック', ['gothic', 'zenkaku', 'notosans', 'mplus', 'biz', 'plex', 'line', 'murecho']],
+    ['明朝', ['mincho', 'notoserif', 'shippori', 'zenmin', 'tokumin', 'decol', 'antique', 'kiwi']],
+    ['丸ゴシック', ['round', 'zenmaru', 'mplusr']],
+    ['英字が主役（日本語はゴシックか明朝）', ['inter', 'mont', 'poppins', 'space', 'syne', 'unbounded', 'oswald', 'bebas', 'mono', 'playfair', 'cormorant']],
+    ['手書き・筆', ['klee', 'kurenai', 'yomogi', 'yusei', 'hachi', 'boku']],
+    ['太字・飾り', ['pop', 'potta', 'rock', 'dela', 'reggae', 'rampart', 'train', 'stick', 'dot', 'lub']],
+  ];
   const fontHref = (keys) => {
     const use = [...new Set(keys)].filter((k) => FONTS[k]);
     return use.length ? `https://fonts.googleapis.com/css2?${use.map((k) => `family=${FONTS[k][2]}`).join('&')}&display=swap` : '';
@@ -119,7 +149,7 @@
   const HAND2 = '18px 225px 18px 255px/255px 18px 225px 18px';
 
   const TASTES = [];
-  const add = (group, id, name, hint, [accent, sub, bg, fg], set, site, cv) => TASTES.push({ id, group, name, hint, colors: { accent, sub, bg, fg }, font: 'zenkaku', head: '', radius: '8', motion: 'up', hover: 'lift', ...set, site, cv });
+  const add = (group, id, name, hint, [accent, sub, bg, fg], set, site, cv) => TASTES.push({ id, group, name, hint, colors: { accent, sub, bg, fg }, font: 'zenkaku', head: '', radius: '8', motion: 'up', hover: 'lift', skin: '', ...set, site, cv });
 
   /* ==========================================================
      site(k) の戻り値：bg＝ページの模様 / soft＝うすい色の欄の模様 / h＝大きな見出し / mark＝見出しの下の飾り
@@ -127,6 +157,61 @@
        fx＝光る・動く効果（& が置きかわる）。ボタンの塗り色は書かない（色つきの欄で読めなくなるため）
      cv：t＝大きな文字 / s＝小さな文字 / b＝下じき / shape＝下じきの形 / paper＝背景 / deco＝飾り / over＝全体の質感 / img＝写真
      ========================================================== */
+  // skin：パーツのデザイン（builder-skins.js）。ボタンやカードの見た目はそちらが受け持つ
+  const MODERN = 'モダン・スタイリッシュ';
+  const blur3 = (k, o) => glow([[fade(k.a, o), 8, 5, 30], [fade(k.s, o), 95, 18, 32], [fade('#54d6ff', o), 14, 55, 28], [fade(k.a, o * .8), 90, 75, 32]]);
+  add(MODERN, 'liquid', 'リキッドガラス', '水のように光を集める、透明なガラス', ['#3b6cff', '#ff6fb5', '#e9eeff', '#141a33'], { skin: 'liquid', head: 'inter', radius: '32', motion: 'blur', hover: 'grow' }, (k) => ({
+    bg: `background:${blur3(k, .55)},${k.b}`, h: 'font-weight:700;letter-spacing:-.01em',
+    p: 'border-radius:32px;box-shadow:inset 0 0 0 1px rgb(255 255 255/.7),0 14px 36px rgb(30 40 110/.22)',
+  }), { b: [['soft', .22, .2, .07], ['glass', 'self'], ['line', 'w', .02]], paper: [['blobs', { cs: ['a', 's', '#54d6ff', 'a', 's'], o: .8 }]], deco: [['balls', { cs: ['w', '#54d6ff', 's'], n: 7, glass: 1 }]] });
+
+  add(MODERN, 'smoke', 'ダークガラス', '暗がりに浮かぶ、黒いガラスの板', ['#8ea2ff', '#ff7ab8', '#0d0f16', '#f1f3f9'], { skin: 'smoke', head: 'inter', radius: '20', motion: 'blur', hover: 'glow' }, (k) => ({
+    bg: `background:${blur3(k, .28)},${k.b}`, h: 'font-weight:700;letter-spacing:-.01em',
+    p: 'border-radius:20px;box-shadow:0 0 0 1px rgb(255 255 255/.18),0 20px 50px rgb(0 0 0/.5)',
+  }), { b: [['soft', .4, .2, .07], ['glass', 'self'], ['line', '#c9d2ff', .012]], paper: [['blobs', { cs: ['a', 's', '#54d6ff'], o: .4 }]], deco: [['balls', { cs: ['a', 's'], n: 5, glass: 1 }]], img: 'night2' });
+
+  add(MODERN, 'neu', '白の凹凸', '白一色。光と影だけで形を見せる', ['#5a6577', '#9aa5b5', '#e8ebf0', '#3a4250'], { skin: 'neu', radius: '20', motion: 'fade', hover: 'press' }, (k) => ({
+    h: `color:${mix(k.f, k.b, .78)};text-shadow:.045em .045em .09em ${mix(k.b, '#1c2a44', .74)},-.035em -.035em .07em #fff`,
+    p: `border:10px solid ${k.b};box-shadow:9px 9px 20px ${mix(k.b, '#1c2a44', .8)},-9px -9px 20px #fff`, img: 'saturate(.7)',
+  }), { t: [['relief', 'self']], b: [['relief', 'b']], boxText: 'f', paper: [], deco: [['bumps', { n: 4 }]] });
+
+  add(MODERN, 'neub', '黒の凹凸', '黒一色。光と影だけで形を見せる', ['#c3cad6', '#7f8896', '#24272c', '#e4e7ec'], { skin: 'neub', radius: '20', motion: 'fade', hover: 'press' }, (k) => ({
+    h: `text-shadow:.05em .05em .1em #000,-.03em -.03em .06em ${mix(k.b, '#ffffff', .78)}`,
+    p: `border:10px solid ${k.b};box-shadow:9px 9px 20px ${mix(k.b, '#000000', .4)},-9px -9px 20px ${mix(k.b, '#ffffff', .88)}`, img: 'grayscale(.5)',
+  }), { t: [['relief', 'self']], b: [['relief', 'b']], boxText: 'f', paper: [], deco: [['bumps', { n: 4 }]], img: 'night2' });
+
+  add(MODERN, 'emboss', '紙のエンボス', '厚い白い紙に、型押しした凹凸', ['#6b675f', '#a8a297', '#f6f5f2', '#45433e'], { skin: 'emboss', head: 'zenmin', motion: 'fade', hover: 'press' }, (k) => ({
+    bg: `background:${noise(.07, .7)},${k.b}`, h: `color:${mix(k.f, k.b, .78)};letter-spacing:.08em;text-shadow:1px 1px 1px #fff,-1px -1px 1px ${mix(k.b, '#1c2a44', .6)}`,
+    p: `box-shadow:1px 1px 1px #fff,-1px -1px 1px ${mix(k.b, '#1c2a44', .7)}`, img: 'saturate(.6) contrast(.95)',
+  }), { t: [['relief', 'self', .4]], b: [['relief', 'b', .4]], boxText: 'f', paper: [['noise', { o: .07 }]], deco: [['bumps', { n: 3, q: .4 }]] });
+
+  add(MODERN, 'mesh', 'グラデーションメッシュ', '大きな色がなめらかに混ざる', ['#6a4dff', '#ff5c8a', '#fbf7ff', '#1c1633'], { skin: 'grad', head: 'poppins', radius: '20', motion: 'up', hover: 'shine' }, (k) => ({
+    bg: `background:${glow([[fade('#ffb36b', .5), 5, 2, 32], [fade(k.s, .42), 92, 10, 36], [fade(k.a, .36), 50, 38, 36], [fade('#5cd6ff', .45), 6, 70, 34], [fade(k.s, .34), 95, 88, 34]])},${k.b}`,
+    h: 'font-weight:900;letter-spacing:-.01em', p: `box-shadow:0 18px 44px ${fade(k.a, .28)}`,
+  }), { b: [['soft', .22, .2, .07], ['grad', ['self', 's'], 1]], paper: [['blobs', { cs: ['#ffb36b', 's', 'a', '#5cd6ff', 's'], o: .75 }]], deco: [] });
+
+  add(MODERN, 'bento', 'ベントーグリッド', '余白と角丸の箱を、すっきり並べる', ['#111827', '#2f6bff', '#f2f3f5', '#111827'], { skin: 'float', head: 'inter', radius: '32', motion: 'stagger', hover: 'lift' }, () => ({
+    h: 'font-weight:900;letter-spacing:-.02em', p: 'border-radius:28px;box-shadow:0 1px 2px rgb(0 0 0/.06),0 16px 40px rgb(0 0 0/.1)',
+  }), { b: [['soft', .16, .14, .05], ['fill', 'self']], black: 1, paper: [], deco: [['tiles', { cs: ['w', 'w', 's'] }]] });
+
+  add(MODERN, 'nightui', 'ダークテック', '黒地に、細く光るふち。開発ツール風', ['#7cf5d0', '#7c8cff', '#0a0c12', '#edf1f7'], { skin: 'glow', head: 'space', motion: 'up', hover: 'glow' }, (k) => ({
+    bg: `background:${grid('rgb(255 255 255/.035)', 48)},${glow([[fade(k.s, .3), 50, 0, 34], [fade(k.a, .12), 90, 60, 30]])},${k.b}`,
+    h: `font-weight:700;letter-spacing:-.02em;text-shadow:0 0 .8em ${fade(k.s, .6)}`, p: `box-shadow:0 0 0 1px ${fade(k.a, .4)},0 0 40px ${fade(k.s, .25)}`,
+  }), { b: [['glow', 'self', .25, 1], ['fill', 'self']], paper: [['blobs', { cs: ['s', 'a'], o: .28 }], ['grid', { c: 'w', o: .05 }]], deco: [], img: 'night2' });
+
+  add(MODERN, 'monotone', '白と黒だけ', '色を使わず、余白と太い文字で見せる', ['#0a0a0a', '#6d6d6d', '#ffffff', '#0a0a0a'], { skin: 'mono', head: 'mont', radius: '0', motion: 'mask', hover: 'fill' }, () => ({
+    h: 'font-weight:900;letter-spacing:-.02em;line-height:1.3', p: 'border-radius:0', img: 'grayscale(1) contrast(1.1)',
+  }), { shape: 'square', black: 1, paper: [], deco: [['edges', { c: 'k' }]] });
+
+  add(MODERN, 'chromeui', 'メタリック', '磨いた金属のつやと、鋭い光', ['#262b35', '#8a94a5', '#e6e9ee', '#161a22'], { skin: 'metal', head: 'unbounded', motion: 'wipe', hover: 'shine' }, (k) => ({
+    bg: `background:linear-gradient(115deg,#f4f6f9,#cfd5de 22%,#f2f4f7 40%,#bcc4d0 62%,#eef0f4 80%,#d2d8e1),${k.b}`,
+    h: 'text-shadow:0 1px 0 #fff', p: 'border:4px solid #f4f6f9;box-shadow:0 0 0 1px #8e96a3,0 14px 34px rgb(0 0 0/.25)', img: 'saturate(.5) contrast(1.1)',
+  }), { t: [['drop', 'w', 0, .025], ['fill', 'self']], b: [['soft', .3, .14, .05], ['gloss', 'self']], paper: [['steel', {}]], deco: [] });
+
+  add(MODERN, 'hairline', '極細ライン', '細い線と大きな余白。静かで上質', ['#2b2b2b', '#a08d6d', '#faf9f7', '#262626'], { skin: 'line', head: 'cormorant', radius: '0', motion: 'fade', hover: 'arrow' }, (k) => ({
+    h: 'font-weight:400;letter-spacing:.06em', mark: `width:1px;height:44px;background:${k.s}`, p: 'border-radius:0',
+  }), { light: 1, b: [['fill', 'self']], shape: 'square', paper: [], deco: [['decoframe', { c: 's' }]], track: 6 });
+
   const POP = 'たのしい・かわいい';
   add(POP, 'puffy', 'ぷくぷく3Dポップ', 'ふくらんだ風船のような立体', ['#ff5fa2', '#ffc531', '#fff4fa', '#4a2140'], { font: 'zenmaru', head: 'pop', radius: '32', motion: 'zoom', hover: 'grow' }, (k) => ({
     bg: `background:${glow([[fade(k.s, .35), 8, 6, 22], [fade(k.a, .22), 94, 18, 26], [fade('#7ad7ff', .35), 12, 62, 24], [fade(k.s, .3), 90, 84, 24]])},${k.b}`,
@@ -685,8 +770,8 @@
   }), { b: [['fill', 'self'], ['line', 's', .03]], shape: 'square', paper: [['asanoha', { c: 's', o: .35 }]], deco: [['wacorner', { cs: ['a', 's'], sun: 1 }]] });
 
   /* ---------- サイト用の CSS に組み立てる ---------- */
-  const CARD = ':is(.s-features>div,.s-voices figure,.s-price>div,.s-check)';
-  const PHOTO = '.ph:not(.slide *,.s-hero *,.s-banner *,.s-compare *,.s-logos *,.s-voices *,.s-staff *,.pile *)';
+  const CARD = ':is(.s-features>div,.s-voices figure,.s-price>div,.s-check,.ui-w.u-box:not(.ui-menu),.ui-buy)';
+  const PHOTO = '.ph:not(.slide *,.s-hero *,.s-banner *,.s-compare *,.s-logos *,.s-voices *,.s-staff *,.pile *,.ui-faces *,.ui-chat *)';
   const OUTLINED = ['comic', 'sticker', 'y2k', 'neon']; // ふちどりや光があり、どこに置いても読めるもの
   const VIVID = [...OUTLINED, 'street', 'xmas', 'halloween', 'terminal'];
   const MOVES = `
@@ -720,7 +805,7 @@
       // 色つきの見出しは、写真や色のついた欄の上では白などに変えて読めるようにする
       /(^|;)color:/.test(c.h ?? '') && !VIVID.includes(id) ? rule(`${scope} :is(.over,.is-cover) h1`, `color:#fff;-webkit-text-stroke:0;text-shadow:0 .035em 0 ${k.ad},0 .07em 0 ${k.ad},0 .1em .3em rgb(0 0 0/.55)`) : '',
       /(^|;)color:/.test(c.h ?? '') && !OUTLINED.includes(id) ? rule(`${scope} :is(.tone-accent,.tone-sub) :is(h1,h2)`, 'color:inherit;-webkit-text-stroke:0;text-shadow:none') : '', rule(`${scope} .s-head h2::after`, c.mark && `content:"";display:block;max-width:100%;margin:16px auto 0;text-shadow:none;${c.mark}`),
-      rule(`${scope} :is(.btn,.s-icons .ico)`, c.b), rule(`${scope} ${CARD}`, c.c), rule(`${scope} ${PHOTO}`, c.p),
+      rule(`${scope} :is(.btn,.u-b,.s-icons .ico)`, c.b), rule(`${scope} ${CARD}`, c.c), rule(`${scope} ${PHOTO}`, c.p),
       rule(`${scope}.t-photo .ph>img`, c.img && `filter:${c.img}`), rule(`${scope}.t-photo .ph.has:not(.is-over)::after`, c.veil && `content:"";position:absolute;inset:0;z-index:1;pointer-events:none;${c.veil}`),
       raw(c.x), c.fx ? raw(c.fx.replace(/&/g, '&.t-move')) : '', moves ? NOFX : '',
     ].join('');
@@ -728,7 +813,7 @@
   const siteFilters = (id) => { const t = TASTES.find((x) => x.id === id); return t ? t.site({ a: '#000000', s: '#000000', b: '#000000', f: '#000000', ad: '#000000', al: '#000000' }).filters ?? [] : []; };
   // 書体のクラス。見出しだけ別の書体にできる
   const BASE = { gothic: ['ゴシック', '"Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif'], mincho: ['明朝', '"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif'], round: ['丸ゴシック', '"Hiragino Maru Gothic ProN","M PLUS Rounded 1c","Hiragino Sans",sans-serif'] };
-  const fontCss = (keys) => [...new Set(keys)].map((k) => [k, FONTS[k] ?? BASE[k]]).filter(([, f]) => f).map(([k, f]) => `.site.font-${k}{font-family:${f[1]}}.site.head-${k} :is(h1,h2,h3,.logo){font-family:${f[1]}${f[3] ? ';font-weight:400' : ''}}`).join('\n');
+  const fontCss = (keys) => [...new Set(keys)].map((k) => [k, FONTS[k] ?? BASE[k]]).filter(([, f]) => f).map(([k, f]) => `.site.font-${k}{font-family:${f[1]}}.site.head-${k} :is(h1,h2,h3,.logo){font-family:${f[1]}${f[3] ? ';font-weight:400' : ''}}.site .pf-${k}.pf-${k}{font-family:${f[1]}}.site .hf-${k}.hf-${k}.hf-${k} :is(h1,h2,h3,.logo){font-family:${f[1]}${f[3] ? ';font-weight:400' : ''}}`).join('\n');
 
-  window.__TASTE__ = { BASE, TASTES, GROUPS: [...new Set(TASTES.map((t) => t.group))], FONTS, SHAPES, fontHref, useFonts, fontCss, tasteCss, siteFilters, filterSvg, mix, rgb, fade, bright, find: (id) => TASTES.find((t) => t.id === id) };
+  window.__TASTE__ = { BASE, TASTES, GROUPS: [...new Set(TASTES.map((t) => t.group))], FONTS, FONT_GROUPS, SHAPES, fontHref, useFonts, fontCss, tasteCss, siteFilters, filterSvg, mix, rgb, fade, bright, find: (id) => TASTES.find((t) => t.id === id) };
 })();

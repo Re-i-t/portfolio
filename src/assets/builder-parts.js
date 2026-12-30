@@ -1,9 +1,9 @@
-// サイト制作の部品。編集画面（builder.js）と書き出したサイトの両方がこの定義を使う
-// 部品を増やすときは PARTS に1つ足すだけでよい（一覧・設定欄・書き出しに自動で反映される）
+// サイト制作のパーツ。編集画面（builder.js）と書き出したサイトの両方がこの定義を使う
+// パーツを増やすときは PARTS に1つ足すだけでよい（一覧・設定欄・書き出しに自動で反映される）
 (() => {
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-  /* ---------- 設定欄の部品 ---------- */
+  /* ---------- 設定欄のパーツ ---------- */
   const text = (key, label) => ({ type: 'text', key, label });
   const area = (key, label) => ({ type: 'area', key, label });
   const image = (key, label) => ({ type: 'image', key, label });
@@ -15,7 +15,7 @@
   const cols = select('cols', '横に並べる数', [['2', '2つ'], ['3', '3つ'], ['4', '4つ']]);
   const times = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 
-  /* ---------- 見た目の部品 ---------- */
+  /* ---------- 見た目のパーツ ---------- */
   // c = { T: 文字, I: 写真, B: ボタン, href, edit, src }（builder.js が用意する）
   const head = (c, p) => `<header class="s-head">${c.T('title', 'h2')}${p.lead === undefined ? '' : c.T('lead', 'p')}</header>`;
 

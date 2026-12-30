@@ -45,7 +45,7 @@
 バウンス|bounce|着地したときに、何度か跳ねる|m-bounce
 スプリング|spring, elastic|ばねのように、少し行き過ぎてから戻る|m-spring
 
-## parts|サイトの部品|「ここ、何て言う？」がわかる
+## parts|サイトのパーツ|「ここ、何て言う？」がわかる
 # ページの上のほう
 ファーストビュー|above the fold, FV|開いて最初に見える範囲。何のページかを一目で伝える|w-fv
 ヒーローセクション|hero section|大きな写真と見出し、ボタンを置く、いちばん上の区画|w-hero
@@ -81,7 +81,7 @@ CTAボタン|call to action|申し込みや問い合わせなど、次の行動�
 ツールチップ|tooltip|触れたときに出る、短い補足の吹き出し|w-tip
 ポップオーバー|popover, dropdown|ボタンのそばに開く、小さなメニューや情報|w-pop
 Cookieバナー|cookie consent banner|Cookieの利用について、同意を求める表示|w-cookie
-# 小さな部品
+# 小さなパーツ
 バッジ|badge|「NEW」や件数など、小さく添える目印|w-badge
 チップ|chip, tag|条件や分類を表す、小さな丸い札|w-chip
 トグルスイッチ|toggle switch|オンとオフを切り替えるスイッチ|w-toggle

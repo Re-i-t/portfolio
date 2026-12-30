@@ -1,4 +1,4 @@
-// サイト制作の追加分：部品・配色・動き。builder-parts.js の次に読み込む
+// サイト制作の追加分：パーツ・配色・動き。builder-parts.js の次に読み込む
 (() => {
   const B = window.__BUILDER__;
   const { esc } = B;

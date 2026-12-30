@@ -1,9 +1,9 @@
-// サイト制作の編集画面。部品の定義は builder-parts.js、テイストは tastes.js
+// サイト制作の編集画面。パーツの定義は builder-parts.js、テイストは tastes.js
 // 作ったものと写真は、このブラウザの中（IndexedDB）だけに保存する。どこにも送信しない
 (() => {
-  const { PARTS, HEADER, FOOTER, THEME, STARTERS, SITE_CSS, siteRuntime, siteEffects, esc, ICONS, PALETTES, SWATCHES, MOTIONS, SPEEDS, FX } = window.__BUILDER__;
+  const { PARTS, HEADER, FOOTER, THEME, STARTERS, SITE_CSS, siteRuntime, siteEffects, siteUi, esc, ICONS, PALETTES, SWATCHES, MOTIONS, SPEEDS, FX, LOOPS, SKINS, NOBOX, PREVIEW_CSS } = window.__BUILDER__;
   const { zip, download, database } = window.__KIT__;
-  const { BASE, TASTES, GROUPS, FONTS, fontHref, useFonts, fontCss, tasteCss, siteFilters, filterSvg, find: tasteOf } = window.__TASTE__;
+  const { BASE, TASTES, GROUPS, FONTS, FONT_GROUPS, fontHref, useFonts, fontCss, tasteCss, siteFilters, filterSvg, find: tasteOf } = window.__TASTE__;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const uid = () => Math.random().toString(36).slice(2, 9);
@@ -26,12 +26,14 @@
   let sel = ''; // 選んでいるもの：ブロックの id / 'header' / 'footer' / ''（全体の設定）
   let device = innerWidth <= 860 ? 'phone' : 'pc'; // スマホで開いたときは、読める大きさで見せる
   let preview = false;
-  let panel = 'content'; // 右の欄で開いているタブ：content / color / motion
+  let panel = 'content'; // 右の欄で開いているタブ：design / content / color / motion / font / taste
+  let fontFor = 'all'; // 書体を変える範囲：all / head / body
+  const opened = new Set(); // 「デザイン」で開いている折りたたみ
   let openColor = ''; // 開いているカラーパレット
   const photos = new Map(); // 写真 id → { blob, url }
 
   const siteStyle = document.createElement('style');
-  siteStyle.textContent = SITE_CSS;
+  siteStyle.textContent = SITE_CSS + PREVIEW_CSS;
   document.head.append(siteStyle);
   const tasteStyle = document.createElement('style'); // いま選んでいるテイストと書体
   document.head.append(tasteStyle);
@@ -46,7 +48,7 @@
   THEME.find((f) => f.key === 'radius').options.push(['32', 'とても大きく']);
   const TASTE_FIELDS = [['tasteBg', '背景に模様を出す'], ['tastePhoto', '写真にも効果をかける'], ['tasteMove', '光る・ゆれる動きをつける']].map(([key, label]) => ({ type: 'toggle', key, label }));
   const TASTE_ON = { tasteBg: true, tastePhoto: true, tasteMove: true };
-  const LOOK = ['accent', 'sub', 'bg', 'fg', 'font', 'head', 'radius', 'motion', 'hover']; // テイストが決める項目
+  const LOOK = ['accent', 'sub', 'bg', 'fg', 'font', 'head', 'radius', 'motion', 'hover', 'skin']; // テイストが決める項目
 
   /* ---------- 保存 ---------- */
   const store = database('studio-builder', ['docs', 'photos']);
@@ -90,7 +92,7 @@
   function autoMenu(kind, pages) {
     if (kind === 'site') return pages.map((p) => ({ label: p.name, to: `page:${p.id}` }));
     const skip = ['slider', 'hero', 'screen', 'collage', 'text', 'media', 'cta', 'quote', 'marquee', 'banner', 'divider', 'float', 'buttons', 'countdown', 'sns', 'checklist'];
-    return pages[0].blocks.filter((b) => !skip.includes(b.type)).slice(0, 5)
+    return pages[0].blocks.filter((b) => !skip.includes(b.type) && !PARTS[b.type].small).slice(0, 5)
       .map((b) => ({ label: b.props.title || PARTS[b.type].name, to: `block:${b.id}` }));
   }
   const colorsOf = ({ accent, sub, bg, fg }) => ({ accent, sub, bg, fg });
@@ -101,7 +103,7 @@
     const withLook = (props) => ({ ...props, look: props.look ?? {} });
     return {
       ...saved,
-      theme: { ...colorsOf(PALETTES[0]), motion: 'none', hover: 'none', photo: 'none', head: '', taste: '', ...TASTE_ON, ...old, ...theme },
+      theme: { ...colorsOf(PALETTES[0]), motion: 'none', hover: 'none', photo: 'none', head: '', taste: '', skin: '', ...TASTE_ON, ...old, ...theme },
       header: withLook(saved.header),
       footer: withLook(saved.footer),
       pages: saved.pages.map((p) => ({ ...p, blocks: p.blocks.filter((b) => PARTS[b.type]).map((b) => ({ ...b, props: withLook(b.props) })) })),
@@ -118,7 +120,7 @@
     pages.flatMap((p) => p.blocks).forEach((b) => { if (b.props.to === '#') b.props.to = goal; });
     return {
       kind, pages,
-      theme: { ...colorsOf(PALETTES[0]), font: 'gothic', head: '', radius: '8', motion: 'up', hover: 'lift', photo: 'zoom', taste: '', ...TASTE_ON },
+      theme: { ...colorsOf(PALETTES[0]), font: 'gothic', head: '', radius: '8', motion: 'up', hover: 'lift', photo: 'zoom', taste: '', skin: '', ...TASTE_ON },
       header: { name: 'サイト名', logo: '', menu: menu.filter((m) => m.to !== goal), button: blank ? '' : 'お問い合わせ', to: goal, layout: 'side', sticky: true, look: {} },
       footer: { name: 'サイト名', note: '住所や連絡先が入ります', menu: clone(menu), copy: '© サイト名', tone: 'dark', look: {} },
     };
@@ -173,7 +175,7 @@
     }
     return safeUrl(String(to ?? ''));
   }
-  // 部品の render に渡す道具。edit = 編集中、exporting = 書き出し中のページ id
+  // パーツの render に渡す道具。edit = 編集中、exporting = 書き出し中のページ id
   function kit(props, { edit = false, exporting = '', src = (id) => photos.get(id)?.url ?? '' } = {}) {
     const T = (path, tag) => {
       const value = get(props, path) ?? '';
@@ -204,18 +206,38 @@
   const siteClass = () => {
     const t = doc.theme;
     const taste = t.taste ? `taste ${t.tasteBg ? 't-bg' : ''} ${t.tastePhoto ? 't-photo' : ''} ${t.tasteMove ? 't-move' : ''}` : '';
-    return `site font-${t.font} ${t.head ? `head-${t.head}` : ''} hv-${t.hover} ph-${t.photo} ${taste}`;
+    return `site font-${t.font} ${t.head ? `head-${t.head}` : ''} hv-${t.hover} ph-${t.photo} ${t.skin ? `rk-${t.skin}` : ''} ${taste}`;
   };
-  const siteFonts = () => [doc.theme.font, doc.theme.head].filter(Boolean);
-  const lookCss = () => `${fontCss(siteFonts())}\n${tasteCss(doc.theme.taste, colorsOf(doc.theme))}`;
+  const looks = () => [doc.header, doc.footer, ...doc.pages.flatMap((p) => p.blocks.map((b) => b.props))].map((p) => p.look);
+  const partTastes = () => [...new Set(looks().map((l) => l.taste).filter(Boolean))].map(tasteOf);
+  const siteFonts = () => [...new Set([doc.theme.font, doc.theme.head, ...looks().map((l) => l.font), ...partTastes().flatMap((t) => [t.font, t.head])].filter(Boolean))];
+  const lookCss = () => [fontCss(siteFonts()), tasteCss(doc.theme.taste, colorsOf(doc.theme)), ...partTastes().map((t) => tasteCss(t.id, t.colors, `.site .pt-${t.id}`))].join('\n');
   const siteVars = (t = doc.theme) => {
     return `--accent:${t.accent};--on:${onColor(t.accent)};--sub:${t.sub};--onsub:${onColor(t.sub)};--bg:${t.bg};--fg:${t.fg};--r:${t.radius}px`;
   };
-  // 部品ごとの色の指定。何も指定していなければ全体の配色に従う
+  // パーツごとの色の指定。何も指定していなければ全体の配色に従う
   const toneOf = (props) => (props.look.bg ? 'custom' : props.tone ?? 'plain');
+  const skinOf = ({ look }) => (look.skin === 'none' ? '' : look.skin || (look.taste ? tasteOf(look.taste).skin : doc.theme.skin) || '');
+  function lookClass(props) {
+    const { look } = props;
+    const t = tasteOf(look.taste);
+    const skin = skinOf(props);
+    const plain = ['plain', 'soft'].includes(toneOf(props));
+    return [
+      t && `pt-${t.id} t-photo t-move ${plain ? 'pt t-bg' : ''}`,
+      skin && `sk-${skin} ${NOBOX.includes(skin) ? '' : 'bx'} ${!look.skin && !t && plain ? 'inh' : ''}`,
+      look.font ? `pf-${look.font} hf-${look.font}` : t && `pf-${t.font} hf-${t.head || t.font}`,
+      look.r && 'rr', look.pad && `pd-${look.pad}`, look.size && `sz-${look.size}`, look.al && `al-${look.al}`, look.loop && `lp-${look.loop}`,
+    ].filter(Boolean).join(' ');
+  }
   function lookStyle(props) {
-    const { bg, fg, accent } = props.look;
+    const { bg, fg, accent, r } = props.look;
     const css = [];
+    const t = tasteOf(props.look.taste);
+    const own = props.look.skin && props.look.skin !== 'none'; // デザインをパーツごとに選んだときは、そのデザインの下地の色を使う
+    if (t) css.push(`--accent:${t.colors.accent}`, `--on:${onColor(t.colors.accent)}`, `--sub:${t.colors.sub}`, `--onsub:${onColor(t.colors.sub)}`, `--r:${t.radius}px`);
+    if (!own && (t || skinOf(props))) css.push(`--bg:${(t?.colors ?? doc.theme).bg}`, `--fg:${(t?.colors ?? doc.theme).fg}`);
+    if (r) css.push(`--r:${r}px`);
     if (bg) css.push(`--bg:${bg}`, `--fg:${fg || onColor(bg)}`);
     else if (fg) css.push(toneOf(props) === 'plain' || toneOf(props) === 'soft' ? `--fg:${fg}` : '', `color:${fg}`);
     if (accent) css.push(`--accent:${accent}`, `--on:${onColor(accent)}`);
@@ -234,11 +256,12 @@
     const { look } = b.props;
     const motion = look.motion || doc.theme.motion;
     const still = motion === 'none' || def.cls === 'is-float' || b.type === 'divider';
-    const fx = look.fx ? `<div class="fx fx-${look.fx}" aria-hidden="true">${look.fx === 'orbs' ? '<i></i><i></i><i></i>' : ''}</div>` : '';
-    return `<section id="b-${b.id}" class="sec tone-${toneOf(b.props)} ${def.wide ? 'is-wide' : ''} ${def.cls ?? ''} sp-${look.speed || 'm'} ${opt.edit ? 'blk' : ''}" style="${lookStyle(b.props)}${b.type === 'divider' ? `;--edge:${edgeColor(b)}` : ''}" ${still ? '' : `data-anim="${motion}"`} ${opt.edit ? `data-id="${b.id}"` : ''}>${fx}<div class="in">${def.render(b.props, kit(b.props, opt))}</div></section>`;
+    const fx = look.fx ? `<div class="fx fx-${look.fx}" aria-hidden="true"><i></i><i></i><i></i></div>` : '';
+    const attrs = opt.sample ? '' : `id="b-${b.id}" ${still ? '' : `data-anim="${motion}"`} ${opt.edit ? `data-id="${b.id}"` : ''}`;
+    return `<section class="sec tone-${look.taste && toneOf(b.props) === 'soft' ? 'plain' : toneOf(b.props)} ${def.wide ? 'is-wide' : ''} ${def.cls ?? ''} sp-${look.speed || 'm'} ${lookClass(b.props)} ${opt.edit ? 'blk' : ''}" style="${lookStyle(b.props)}${b.type === 'divider' ? `;--edge:${edgeColor(b)}` : ''}" ${attrs}>${fx}<div class="in">${opt.body ?? def.render(b.props, kit(b.props, opt))}</div></section>`;
   }
-  const headerHtml = (opt) => `<header class="site-top ${doc.header.sticky ? 'is-sticky' : ''} ${opt.edit ? 'blk' : ''}" style="${lookStyle(doc.header)}" ${opt.edit ? 'data-id="header"' : ''}>${HEADER.render(doc.header, kit(doc.header, opt))}</header>`;
-  const footerHtml = (opt) => `<footer class="site-bottom tone-${toneOf(doc.footer)} ${opt.edit ? 'blk' : ''}" style="${lookStyle(doc.footer)}" ${opt.edit ? 'data-id="footer"' : ''}>${FOOTER.render(doc.footer, kit(doc.footer, opt))}</footer>`;
+  const headerHtml = (opt) => `<header class="site-top ${doc.header.sticky ? 'is-sticky' : ''} ${lookClass(doc.header)} ${opt.edit ? 'blk' : ''}" style="${lookStyle(doc.header)}" ${opt.edit ? 'data-id="header"' : ''}>${HEADER.render(doc.header, kit(doc.header, opt))}</header>`;
+  const footerHtml = (opt) => `<footer class="site-bottom tone-${toneOf(doc.footer)} ${lookClass(doc.footer)} ${opt.edit ? 'blk' : ''}" style="${lookStyle(doc.footer)}" ${opt.edit ? 'data-id="footer"' : ''}>${FOOTER.render(doc.footer, kit(doc.footer, opt))}</footer>`;
   const pageHtml = (p, opt) => `${headerHtml(opt)}<main>${p.blocks.map((b) => blockHtml(b, opt)).join('')}</main>${footerHtml(opt)}`;
 
   const KEEP = '[data-slider], [data-tabs]';
@@ -261,10 +284,11 @@
     frame.className = `frame ${siteClass()}`;
     frame.style.cssText = siteVars();
     frame.innerHTML = pageHtml(page(), { edit: !preview });
-    if (!page().blocks.length) $('main', frame).innerHTML = '<p class="blank">左の「部品を足す」から、最初のブロックを選んでください</p>';
+    if (!page().blocks.length) $('main', frame).innerHTML = '<p class="blank">左の「パーツ」から、最初のブロックを選んでください</p>';
     nows.forEach((now, id) => { const el = $(`#${id} :is(${KEEP})`, frame); if (el) el.dataset.now = now; });
     siteRuntime(frame, preview);
     siteEffects(frame, preview);
+    siteUi(frame, preview);
     markSelected();
     fit();
   }
@@ -279,6 +303,7 @@
     if (now) { const s = $(KEEP, box); if (s) s.dataset.now = now; }
     siteRuntime(box, false);
     siteEffects(box, false);
+    siteUi(box, false);
     old.replaceWith(box.firstElementChild);
     markSelected();
   }
@@ -321,7 +346,7 @@
   new ResizeObserver(fit).observe(stage);
   new ResizeObserver(fit).observe(frame);
 
-  /* ---------- 左：構成と部品 ---------- */
+  /* ---------- 左：構成とパーツ ---------- */
   function renderPages() {
     const el = $('[data-pages]');
     el.innerHTML = doc.kind === 'lp' ? '' : `${doc.pages.map((p) => `<button type="button" data-page="${p.id}" aria-pressed="${p.id === page().id}">${esc(p.name)}</button>`).join('')}<button type="button" data-act="addpage">＋ ページ</button>`;
@@ -377,9 +402,25 @@
         return `<h3>${esc(f.label)}</h3>${value.map((_, i) => `<div class="item"><div><span>${i + 1}</span>${btn('up', i, '↑', '上へ', i === 0)}${btn('down', i, '↓', '下へ', i === value.length - 1)}${btn('del', i, '×', '削除', false)}</div>${f.fields.map((x) => fieldHtml(x, props, `${path}.${i}.`)).join('')}</div>`).join('')}
           <div class="row"><button type="button" class="small" data-list="add" data-at="${path}">＋ 足す</button>${f.auto ? `<button type="button" class="small" data-automenu="${path}">${doc.kind === 'site' ? 'ページ' : 'ブロック'}から自動で作る</button>` : ''}</div><div style="height:20px"></div>`;
       }
+      case 'cards': return `<div class="field">${label}${motionCards(path, f.kind, f.options, String(value ?? ''))}</div>`;
       default: return '';
     }
   }
+  // 動きの見本をカードで並べる。options = [[値, 名前, 見本にする動き]]
+  function motionCards(path, kind, options, value) {
+    const bars = '<i></i><i></i><i></i>';
+    const demo = (id) => ({
+      enter: `<span class="mo mo-${id}"><b>${bars}</b></span>`,
+      hover: `<span class="mo mo-h-${id}"><u></u></span>`,
+      photo: `<span class="mo mo-p-${id}"><s></s></span>`,
+      loop: `<span class="mo mo-l-${id}"><b>${bars}</b></span>`,
+      speed: `<span class="mo mo-s-${id}"><em></em></span>`,
+      swipe: `<span class="mo mo-w-${id}"><s></s></span>`,
+      fx: `<span class="mo mo-fx"><span class="site" style="${siteVars()}"><span class="fx ${id ? `fx-${id}` : ''}">${bars}</span></span></span>`,
+    })[kind];
+    return `<div class="mcards">${options.map(([v, name, show]) => `<button type="button" data-set="${path}" data-value="${v}" aria-pressed="${v === value}">${demo(show ?? v)}${esc(name)}</button>`).join('')}</div>`;
+  }
+  const chips = (path, label, options, value = '') => `<div class="field"><span>${label}</span><div class="chips">${options.map(([v, name]) => `<button type="button" data-set="${path}" data-value="${v}" aria-pressed="${v === value}">${name}</button>`).join('')}</div></div>`;
   // 色を1つ選ぶ欄。押すとカラーパレットが開く
   function colorHtml(path, label, value, fallback) {
     const shown = value || fallback;
@@ -402,37 +443,111 @@
     const { theme } = doc;
     const tones = [['plain', 'なし', theme.bg], ['soft', 'うすい色', `color-mix(in srgb, ${theme.accent} 9%, ${theme.bg})`], ['accent', 'メイン', theme.accent], ['sub', 'サブ', theme.sub], ['dark', '黒', '#161616']];
     return `${props.tone === undefined ? '' : `<div class="field"><span>背景</span><div class="tones">${tones.map(([k, name, c]) => `<button type="button" data-tone="${k}" aria-pressed="${!props.look.bg && props.tone === k}"><i style="background:${c}"></i>${name}</button>`).join('')}</div></div>`}
-      <h3>この部品だけの色</h3>
+      <h3>このパーツだけの色</h3>
       ${colorHtml('look.bg', '背景', props.look.bg, theme.bg)}${colorHtml('look.fg', '文字', props.look.fg, theme.fg)}${colorHtml('look.accent', 'ボタン・飾り', props.look.accent, theme.accent)}${warnHtml()}`;
   }
   function motionPanel(t) {
-    const name = MOTIONS.find(([k]) => k === doc.theme.motion)[1];
-    const f = (key, label, options) => fieldHtml({ type: 'select', key: `look.${key}`, label, options }, t.props);
-    return `${f('motion', '現れる動き', [['', `全体に合わせる（${name}）`], ...MOTIONS])}${f('speed', '動きの速さ', [['s', SPEEDS[0][1]], ['', SPEEDS[1][1]], ['l', SPEEDS[2][1]]])}
-      <button type="button" class="small" data-play>動きを見る</button><h3>背景の動き・模様</h3>${f('fx', '背景', FX)}`;
+    const { look } = t.props;
+    const now = doc.theme.motion;
+    const name = MOTIONS.find(([k]) => k === now)[1];
+    return `<h3>現れる動き</h3>${motionCards('look.motion', 'enter', [['', `全体に合わせる（${name}）`, now], ...MOTIONS], look.motion ?? '')}
+      <h3>動きの速さ</h3>${motionCards('look.speed', 'speed', [['s', SPEEDS[0][1]], ['', SPEEDS[1][1]], ['l', SPEEDS[2][1]]], look.speed ?? '')}<button type="button" class="small" data-play>もう一度見る</button>
+      <h3>ずっと続く動き</h3>${motionCards('look.loop', 'loop', LOOPS, look.loop ?? '')}
+      <h3>背景の動き・模様</h3>${motionCards('look.fx', 'fx', FX, look.fx ?? '')}`;
+  }
+
+  /* ---------- パーツごとのデザイン ---------- */
+  const SAMPLE = '<div class="u-box"><h3>みほん</h3><div class="ui"><span class="u-b">ボタン</span><span class="u is-on">1</span><span class="u">2</span></div></div>';
+  // デザインの見本。小さなパーツは、いま選んでいるもの自体をそのデザインで描く。scope：'part' か 'all'（サイト全体）
+  function skinCards(scope, props, block) {
+    const real = block && PARTS[block.type].small && !PARTS[block.type].big;
+    const now = props.look.skin ?? '';
+    const card = ([id, name]) => {
+      const b = { id: '', type: real ? block.type : 'text', props: { ...props, look: { ...props.look, skin: id } } };
+      return `<div class="skin" ${now === id ? 'aria-current="true"' : ''}><div class="skv" inert aria-hidden="true"><div class="${siteClass()}" style="${siteVars()}">${blockHtml(b, { sample: true, ...(real ? {} : { body: SAMPLE }) })}</div></div><button type="button" data-skin="${id}" data-scope="${scope}" aria-pressed="${now === id}">${esc(name)}</button></div>`;
+    };
+    const first = scope === 'all' ? [['', 'なし']] : [['', '全体に合わせる'], ...(doc.theme.skin ? [['none', 'なし']] : [])];
+    return `<div class="skins" data-skins>${[...first, ...SKINS.map((s) => [s.id, s.name])].map(card).join('')}</div>`;
+  }
+  // 見本の大きさを、カードの幅に合わせる
+  function fitSkins() {
+    const box = $('[data-skins]', right);
+    if (!box) return;
+    siteEffects(box, false);
+    siteUi(box, false);
+    $$('.skv', box).forEach((v) => {
+      const k = v.clientWidth / 390;
+      if (!k) return; // 欄が隠れているとき。show() で測り直す
+      v.firstElementChild.style.transform = `scale(${k})`;
+      v.style.height = `${Math.min(170, Math.max(56, v.firstElementChild.offsetHeight * k))}px`;
+    });
+  }
+  const fold = (key, title, body, now) => `<details class="fold" data-fold="${key}" ${opened.has(key) ? 'open' : ''}><summary><span>${title}</span><small>${esc(now)}</small></summary>${opened.has(key) ? body() : ''}</details>`;
+  const fontName = (k) => (BASE[k] ?? FONTS[k])?.[0] ?? '';
+  function fontCards(attr, value) {
+    useFonts(Object.keys(FONTS));
+    return FONT_GROUPS.map(([name, list]) => `<h4>${name}</h4><div class="fonts">${list.map((k) => `<button type="button" ${attr(k)} aria-pressed="${k === value}"><b style="font-family:${esc((BASE[k] ?? FONTS[k])[1])}">あア永 Ag</b><span>${fontName(k)}</span></button>`).join('')}</div>`).join('');
+  }
+  function designPanel(t) {
+    const { props, def, block } = t;
+    const { look } = props;
+    const small = def.small && !def.big;
+    const same = '全体に合わせる';
+    const skins = sel === 'footer' ? '' : `<p class="help">押すと、このパーツだけのデザインが変わります。</p>${skinCards('part', props, block)}${skinOf(props) ? '<button type="button" class="small" data-skinall>このデザインを全部のパーツに使う</button>' : ''}<h3>形</h3>`;
+    return `${skins}
+      ${sel === 'footer' ? '' : chips('look.r', '角の丸み', [['', '全体'], ['0', 'なし'], ['8', '少し'], ['20', '中'], ['32', '大'], ['99', 'まる']], look.r)}
+      ${small ? chips('look.size', '大きさ', [['s', '小'], ['', '中'], ['l', '大']], look.size) + chips('look.al', '位置', [['left', '左'], ['', '中央'], ['right', '右']], look.al) : ''}
+      ${block && !def.wide && def.cls !== 'is-float' ? chips('look.pad', '上下の余白', [['', 'ふつう'], ['0', 'なし'], ['s', '狭い'], ['m', '中'], ['l', '広い']], look.pad) : ''}
+      ${fold('font', 'このパーツのフォント', () => `<button type="button" class="small" data-set="look.font" data-value="">${same}</button>${fontCards((k) => `data-set="look.font" data-value="${k}"`, look.font)}`, look.font ? fontName(look.font) : same)}
+      ${sel === 'footer' ? '' : fold('taste', 'このパーツのテイスト', () => `<button type="button" class="small" data-ptaste="">${same}</button>${tasteCards('data-ptaste', look.taste)}`, look.taste ? tasteOf(look.taste).name : same)}`;
+  }
+  function fontPanel() {
+    const { theme } = doc;
+    return `<p class="help">押すと、サイト全体の文字に反映されます。英字の書体を選ぶと、日本語はゴシックか明朝で表示されます。</p>
+      <div class="switch" role="group" aria-label="書体を変える範囲">${[['all', 'すべて'], ['head', '見出しだけ'], ['body', '本文だけ']].map(([k, n]) => `<button type="button" data-fontfor="${k}" aria-pressed="${k === fontFor}">${n}</button>`).join('')}</div>
+      ${fontCards((k) => `data-font="${k}"`, fontFor === 'head' ? theme.head || theme.font : theme.font)}`;
+  }
+  // 「すべて」は、見出しやパーツごとに変えていた書体もそろえる
+  function applyFont(k) {
+    const { theme } = doc;
+    if (fontFor === 'head') theme.head = k;
+    else if (fontFor === 'body') { theme.head ||= theme.font; theme.font = k; } else {
+      theme.font = k;
+      theme.head = '';
+      looks().forEach((l) => { l.font = l.taste ? k : ''; });
+    }
+  }
+  function applySkin(id, scope) {
+    const { theme } = doc;
+    if (scope === 'part') { target().props.look.skin = id; return; }
+    theme.skin = id;
+    Object.assign(theme, SKINS.find((s) => s.id === id)?.base ?? {}); // 白黒の凹凸など、下地の色が決まっているもの
   }
   // テイストの見本。サイトと同じ CSS で、小さなページとして描く
   let sampleStyle = null;
-  function tastePanel() {
-    const { theme } = doc;
+  function tasteCards(attr, value) {
     if (!sampleStyle) {
       sampleStyle = document.createElement('style');
       sampleStyle.textContent = `${fontCss(TASTES.flatMap((t) => [t.font, t.head]))}\n${TASTES.map((t) => tasteCss(t.id, t.colors, `.site.tv-${t.id}`, false)).join('')}`;
       document.head.append(sampleStyle);
     }
     useFonts(TASTES.map((t) => t.head || t.font));
-    const card = (t) => `<button type="button" data-taste="${t.id}" aria-pressed="${theme.taste === t.id}" title="${esc(t.hint)}"><span class="tv" aria-hidden="true"><span class="site tv-${t.id} t-bg font-${t.font} ${t.head ? `head-${t.head}` : ''}" style="${siteVars({ ...t.colors, radius: t.radius })}"><span class="s-head"><h2>みほん</h2></span><span class="btn">みる</span></span></span>${esc(t.name)}</button>`;
+    const card = (t) => `<button type="button" ${attr}="${t.id}" aria-pressed="${value === t.id}" title="${esc(t.hint)}"><span class="tv" aria-hidden="true"><span class="site tv-${t.id} t-bg font-${t.font} ${t.head ? `head-${t.head}` : ''}" style="${siteVars({ ...t.colors, radius: t.radius })}"><span class="sv ${t.skin ? `sk-${t.skin}` : ''}"><span class="s-head"><h2>みほん</h2></span><span class="btn">みる</span></span></span></span>${esc(t.name)}</button>`;
+    return GROUPS.map((g) => `<h3>${esc(g)}</h3><div class="tastes">${TASTES.filter((t) => t.group === g).map(card).join('')}</div>`).join('');
+  }
+  function tastePanel() {
+    const { theme } = doc;
     const now = tasteOf(theme.taste);
     return `<p class="help">選ぶと、色・書体・質感・動きがまとめて変わります。文章と写真はそのままです。</p>
-      <div class="taste-now"><b>${now ? esc(now.name) : 'テイストなし'}</b>${now ? `<p>${esc(now.hint)}</p>${TASTE_FIELDS.map((f) => fieldHtml(f, theme)).join('')}<p>色は「色」、書体は「基本」の欄で、このあと変えられます。</p><button type="button" class="small" data-taste="">テイストを外す</button>` : ''}</div>
-      ${GROUPS.map((g) => `<h3>${esc(g)}</h3><div class="tastes">${TASTES.filter((t) => t.group === g).map(card).join('')}</div>`).join('')}`;
+      <div class="taste-now"><b>${now ? esc(now.name) : 'テイストなし'}</b>${now ? `<p>${esc(now.hint)}</p>${TASTE_FIELDS.map((f) => fieldHtml(f, theme)).join('')}<p>色は「色」、書体は「フォント」の欄で、このあと変えられます。</p><button type="button" class="small" data-taste="">テイストを外す</button>` : ''}</div>
+      ${tasteCards('data-taste', theme.taste)}`;
   }
   function applyTaste(id) {
     const { theme } = doc;
     const t = tasteOf(id);
     if (t) {
       if (!theme.taste) theme.before = Object.fromEntries(LOOK.map((k) => [k, theme[k]])); // 外したときに戻せるように
-      Object.assign(theme, t.colors, { taste: id, font: t.font, head: t.head, radius: t.radius, motion: t.motion, hover: t.hover });
+      Object.assign(theme, t.colors, { taste: id, font: t.font, head: t.head, radius: t.radius, motion: t.motion, hover: t.hover, skin: t.skin });
     } else {
       Object.assign(theme, theme.before ?? {}, { taste: '' });
       delete theme.before;
@@ -440,6 +555,7 @@
   }
   function themePanel() {
     if (panel === 'taste') return tastePanel();
+    if (panel === 'font') return fontPanel();
     const p = page();
     const { theme } = doc;
     const same = (x) => ['accent', 'sub', 'bg', 'fg'].every((k) => x[k] === theme[k]);
@@ -448,18 +564,22 @@
       return `<h3>配色セット</h3><div class="palettes">${PALETTES.map((x, i) => `<button type="button" data-palette="${i}" aria-pressed="${same(x)}"><span><i style="background:${x.accent}"></i><i style="background:${x.sub}"></i><i style="background:${x.bg}"></i><i style="background:${x.fg}"></i></span>${esc(x.name)}</button>`).join('')}</div>
         <h3>1色ずつ決める</h3>${colorHtml('accent', 'メイン', theme.accent)}${colorHtml('sub', 'サブ', theme.sub)}${colorHtml('bg', '背景', theme.bg)}${colorHtml('fg', '文字', theme.fg)}${warnHtml()}`;
     }
-    if (panel === 'motion') return `${part('motion')}<button type="button" class="small" data-play>動きを見る</button><h3>触れたときの反応</h3>${part('hover', 'photo')}<p class="help">触れたときの反応は、ページの上でそのまま試せます。</p>`;
-    return `${part('font', 'head', 'radius')}${doc.kind === 'site' ? `<h3>いま開いているページ</h3><label class="field"><span>ページの名前</span><input type="text" data-pagename value="${esc(p.name)}"></label>${doc.pages.length > 1 ? '<button type="button" class="small" data-act="delpage">このページを削除</button>' : ''}` : ''}`;
+    if (panel === 'motion') return `${part('motion')}<button type="button" class="small" data-play>もう一度見る</button><h3>触れたときの反応</h3>${part('hover', 'photo')}<p class="help">触れたときの反応は、ページの上でそのまま試せます。</p>`;
+    return `${part('radius')}<h3>パーツのデザイン（全体）</h3>${skinCards('all', { tone: 'plain', look: { skin: theme.skin } })}${doc.kind === 'site' ? `<h3>いま開いているページ</h3><label class="field"><span>ページの名前</span><input type="text" data-pagename value="${esc(p.name)}"></label>${doc.pages.length > 1 ? '<button type="button" class="small" data-act="delpage">このページを削除</button>' : ''}` : ''}`;
   }
   function renderSettings() {
     const t = sel ? target() : null;
-    const tabs = [...(t ? [] : [['taste', 'テイスト']]), ['content', t ? '内容' : '基本'], ['color', '色'], ...(!t || t.block ? [['motion', '動き']] : [])];
+    const tabs = t ? [['design', 'デザイン'], ['content', '内容'], ['color', '色'], ...(t.block ? [['motion', '動き']] : [])]
+      : [['taste', 'テイスト'], ['font', 'フォント'], ['color', '色'], ['motion', '動き'], ['content', '基本']];
     if (!tabs.some(([k]) => k === panel)) panel = 'content';
     const body = !t ? themePanel()
-      : panel === 'color' ? colorPanel(t)
+      : panel === 'design' ? designPanel(t) : panel === 'color' ? colorPanel(t)
         : panel === 'motion' ? motionPanel(t)
           : `<p class="help">${esc(t.def.note ?? '文字は、ページの上で直接書き換えることもできます。')}</p>${t.def.fields.filter((f) => f.key !== 'tone').map((f) => fieldHtml(f, t.props)).join('')}`;
+    const top = right.scrollTop;
     right.innerHTML = `<h2>${t ? esc(t.def.name) : 'サイト全体'}</h2><div class="switch" role="group" aria-label="設定の種類">${tabs.map(([k, l]) => `<button type="button" data-panel="${k}" aria-pressed="${k === panel}">${l}</button>`).join('')}</div>${body}`;
+    fitSkins();
+    right.scrollTop = top;
   }
   function renderAll() {
     renderPages();
@@ -481,7 +601,7 @@
   }
 
   /* ---------- ブロックの操作 ---------- */
-  // 「追いかけるボタン」は最後にないと追いかけないので、ほかの部品はその手前に入れる
+  // 「追いかけるボタン」は最後にないと追いかけないので、ほかのパーツはその手前に入れる
   function lastPlace() {
     const i = page().blocks.findIndex((b) => PARTS[b.type].cls === 'is-float');
     return i < 0 ? page().blocks.length : i;
@@ -492,11 +612,13 @@
     const block = newBlock(type);
     page().blocks.splice(Math.min(PARTS[type].cls === 'is-float' ? page().blocks.length : where, lastPlace()), 0, block);
     sel = block.id;
+    panel = 'design'; // 足したら、すぐデザインを選べるように
     record();
     renderAll();
+    right.scrollTop = 0;
     show('stage');
     $(`[data-id="${block.id}"]`, frame)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    toast(`「${PARTS[type].name}」を足しました`);
+    toast(`「${PARTS[type].name}」を足しました。デザインは、設定の欄で選べます`);
   }
   function moveBlock(id, index) {
     const { blocks } = page();
@@ -676,7 +798,7 @@
   frame.addEventListener('click', (e) => {
     const a = e.target.closest('a');
     if (a) e.preventDefault();
-    if (preview) { if (a) follow(a); return; }
+    if (preview) { if (a?.hasAttribute('href')) follow(a); return; }
     const act = e.target.closest('[data-block]');
     if (act) { blockAct(act.dataset.block); return; }
     const blk = e.target.closest('.blk');
@@ -697,6 +819,7 @@
     }
     if (/^https?:/.test(href)) window.open(href, '_blank', 'noopener');
   }
+  frame.addEventListener('submit', (e) => e.preventDefault()); // 編集中に検索や入力の Enter でページが読み直されるのを防ぐ
   frame.addEventListener('focusin', (e) => { if (e.target.dataset.t) select(e.target.closest('.blk').dataset.id); });
   frame.addEventListener('input', (e) => {
     const path = e.target.dataset.t;
@@ -718,6 +841,8 @@
   const settingsRoot = () => (sel ? target().props : doc.theme);
   const refresh = () => {
     if (!sel) { renderPage(); return; }
+    const css = lookCss();
+    if (tasteStyle.textContent !== css) { tasteStyle.textContent = css; useFonts(siteFonts()); }
     renderTarget(sel);
     const above = page().blocks[page().blocks.findIndex((b) => b.id === sel) - 1];
     if (above?.type === 'divider') renderTarget(above.id);
@@ -765,6 +890,12 @@
     $('[data-warn]', right).textContent = warning();
   }
   right.addEventListener('toggle', (e) => {
+    const key = e.target.dataset.fold;
+    if (key) {
+      if (e.target.open === opened.has(key)) return;
+      if (e.target.open) { opened.add(key); renderSettings(); } else opened.delete(key);
+      return;
+    }
     if (!e.target.matches('.color')) return;
     if (e.target.open) {
       openColor = e.target.dataset.cp;
@@ -778,7 +909,27 @@
     if (d.pick) { pick(sel, d.pick); return; }
     if (d.panel) { panel = d.panel; renderSettings(); right.scrollTop = 0; return; }
     if (d.play !== undefined) { playMotion(sel); return; }
+    if (d.fontfor) { fontFor = d.fontfor; renderSettings(); return; }
+    if (d.set) {
+      set(settingsRoot(), d.set, d.value);
+      record();
+      refresh();
+      renderSettings();
+      if (/motion$|speed$/.test(d.set)) playMotion(sel);
+      return;
+    }
+    if (d.skinall !== undefined) {
+      applySkin(skinOf(target().props), 'all');
+      looks().forEach((l) => { l.skin = ''; });
+      record();
+      renderAll();
+      toast('全部のパーツに使いました（↶ で戻せます）');
+      return;
+    }
     if (d.color) set(settingsRoot(), d.at, d.color);
+    else if (d.font) applyFont(d.font);
+    else if (d.skin !== undefined) applySkin(d.skin, d.scope);
+    else if (d.ptaste !== undefined) Object.assign(target().props.look, { taste: d.ptaste, skin: '', font: '', bg: '', fg: '', accent: '', r: '' });
     else if (d.icon) set(settingsRoot(), d.at, d.icon);
     else if (d.taste !== undefined) applyTaste(d.taste);
     else if (d.palette) Object.assign(doc.theme, colorsOf(PALETTES[d.palette]));
@@ -809,6 +960,7 @@
     editor.dataset.show = pane;
     $$('[data-pane]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pane === pane)));
     if (pane === 'stage') fit();
+    if (pane === 'right') fitSkins();
   }
   const acts = {
     home: async () => { await saveNow(); if (preview) acts.preview(); doc = null; openStart(); },
@@ -901,10 +1053,10 @@
 ${fontHref(siteFonts()) ? `<link rel="stylesheet" href="${esc(fontHref(siteFonts()))}">\n` : ''}<style>html{scroll-behavior:smooth}body{margin:0}${SITE_CSS}${lookCss()}</style>
 </head>
 <body>
-${filterSvg(siteFilters(doc.theme.taste))}<div class="${siteClass()}" style="${siteVars()}">
+${filterSvg([...new Set([doc.theme.taste, ...partTastes().map((t) => t.id)].flatMap(siteFilters))])}<div class="${siteClass()}" style="${siteVars()}">
 ${pageHtml(p, { exporting: p.id, src })}
 </div>
-<script>(${siteRuntime.toString()})(document, true);(${siteEffects.toString()})(document, true);</script>
+<script>(${siteRuntime.toString()})(document, true);(${siteEffects.toString()})(document, true);(${siteUi.toString()})(document, true);</script>
 </body>
 </html>
 `;

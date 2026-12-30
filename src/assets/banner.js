@@ -1,11 +1,11 @@
-// バナー制作の画面。サイズ・ひな形・部品の定義は banner-data.js、テイストは tastes.js と banner-taste.js
+// バナー制作の画面。サイズ・ひな形・パーツの定義は banner-data.js、テイストは tastes.js と banner-taste.js
 // 編集中の表示と書き出す画像は、同じ paint() で描く（見たままの画像になる）
 // 作ったものと写真は、このブラウザの中（IndexedDB）だけに保存する。どこにも送信しない
 (() => {
   const { MEDIA, FONTS: OWN_FONTS, BOXES, WORDS, TEMPLATES, PARTS } = window.__BANNER__;
   const { PALETTES, SWATCHES, ICONS, esc } = window.__BUILDER__;
   const { zip, download, database } = window.__KIT__;
-  const { TASTES, GROUPS, FONTS: WEB_FONTS, useFonts, find: tasteOf } = window.__TASTE__;
+  const { TASTES, GROUPS, FONT_GROUPS, FONTS: WEB_FONTS, useFonts, find: tasteOf } = window.__TASTE__;
   const FONTS = { ...OWN_FONTS, ...Object.fromEntries(Object.entries(WEB_FONTS).map(([k, [name, family, , one]]) => [k, [name, family, one]])) };
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -193,7 +193,7 @@
     const cv = cvOf();
     const ready = (o) => { o.font = fontOf(it); o.textBaseline = 'middle'; o.lineJoin = 'round'; };
     ready(c);
-    c.fillStyle = boxed && cv.boxText && it.tpl && has(it.boxFill) ? { w: '#ffffff', k: '#141414' }[cv.boxText] : color(it.color);
+    c.fillStyle = boxed && cv.boxText && it.tpl && has(it.boxFill) ? { w: '#ffffff', k: '#141414', f: color('fg') }[cv.boxText] : color(it.color);
     const put = (str, x, y) => {
       c.strokeStyle = color(it.line);
       c.lineWidth = s * (it.lw ?? 10) / 100 * 2;
@@ -355,7 +355,7 @@
     }
     return iconCache.get(key);
   }
-  // plain：部品の見本のように、背景の飾りがいらないとき
+  // plain：パーツの見本のように、背景の飾りがいらないとき
   function paint(cv, b, zoom, { edit = false, skip = () => false, plain = false } = {}) {
     cv.width = Math.max(1, Math.round(b.w * zoom));
     cv.height = Math.max(1, Math.round(b.h * zoom));
@@ -450,7 +450,7 @@
       }
       return o;
     }).filter((o) => {
-      if (from?.gone?.includes(o.role)) return false; // 消した部品は、別サイズでも出さない
+      if (from?.gone?.includes(o.role)) return false; // 消したパーツは、別サイズでも出さない
       return !(['sub', 'label'].includes(o.role) && o.size < minText(b) * .72); // 小さすぎて読めない補足は、はじめから出さない
     });
     const extra = (from?.extra ?? []).map((e) => ({ ...clone(e), id: uid() }));
@@ -466,7 +466,7 @@
   function makeBoard(preset, w, h) {
     return { id: uid(), preset: preset?.id ?? '', w: preset?.w ?? w, h: preset?.h ?? h, tpl: '', bg: 'bg', pat: '', items: [], auto: [] };
   }
-  // 小さすぎて自動で省いた部品を覚えておき、「自分で消した部品」と区別する
+  // 小さすぎて自動で省いたパーツを覚えておき、「自分で消したパーツ」と区別する
   function noteAuto(b, gone = []) {
     const roles = (TEMPLATES.find((t) => t.id === b.tpl)).make(shapeOf(b), b.w, b.h).items.map((i) => i.role).filter(Boolean);
     b.auto = roles.filter((r) => !gone.includes(r) && !b.items.some((i) => i.role === r));
@@ -767,6 +767,26 @@
   const select = (path, name, value, options) => `<label class="field"><span>${name}</span><select data-path="${path}">${options.map(([v, l]) => `<option value="${v}" ${v === (value ?? '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
   const tick = (path, name, value) => `<label class="check"><input type="checkbox" data-path="${path}" ${value ? 'checked' : ''}>${name}</label>`;
 
+  // 全部の文字の書体をまとめて変える。ひとつずつ変えるときは、文字を選んで「書体」から
+  const allTexts = () => doc.boards.flatMap((b) => b.items).filter((i) => i.type === 'text');
+  function fontCards() {
+    const list = allTexts();
+    const keys = [...new Set(list.map(fontKey))];
+    useFonts(Object.keys(WEB_FONTS));
+    return `<div class="fonts">${taste() ? `<button type="button" data-fontall="" aria-pressed="${list.every((i) => !i.font)}"><span>テイストに合わせる</span></button>` : ''}</div>${FONT_GROUPS.map(([name, group]) => `<h4>${name}</h4><div class="fonts">${group.map((k) => `<button type="button" data-fontall="${k}" aria-pressed="${keys.length === 1 && keys[0] === k}"><b style="font-family:${esc(FONTS[k][1])}">あア永 Ag</b><span>${FONTS[k][0]}</span></button>`).join('')}</div>`).join('')}`;
+  }
+  async function applyFont(key) {
+    const now = doc;
+    const list = allTexts();
+    const lines = new Map(list.map((i) => [i.id, linesOf(i)]));
+    list.forEach((i) => { if (key) i.font = key; else delete i.font; });
+    renderAll();
+    await loadFonts(wanted(doc.boards));
+    if (doc !== now) return;
+    list.forEach((i) => refit(i, lines.get(i.id)));
+    record();
+    renderAll();
+  }
   function renderRight() {
     const b = board();
     const i = item();
@@ -778,6 +798,7 @@
         ${presetOf(b).safe ? `<br><label class="check"><input type="checkbox" data-guide ${guide ? 'checked' : ''}>隠れやすい範囲の線を出す</label>` : ''}
         <h3>配色</h3><div class="palettes">${PALETTES.map((x, n) => `<button type="button" data-palette="${n}" aria-pressed="${same(x)}"><span><i style="background:${x.accent}"></i><i style="background:${x.sub}"></i><i style="background:${x.bg}"></i><i style="background:${x.fg}"></i></span>${esc(x.name)}</button>`).join('')}</div>
         <h3>1色ずつ決める</h3>${colorHtml('theme.accent', 'メイン', doc.theme.accent)}${colorHtml('theme.sub', 'サブ', doc.theme.sub)}${colorHtml('theme.bg', '背景', doc.theme.bg)}${colorHtml('theme.fg', '文字', doc.theme.fg)}
+        <h3>書体（すべての文字）</h3>${fontCards()}
         <h3>このサイズの背景</h3>${colorHtml('board.bg', '背景の色', b.bg)}${select('board.pat', '模様', b.pat, [['', 'なし'], ['dots', '水玉'], ['rays', '放射線'], ['stripe', '斜めの線'], ['grid', '方眼']])}
         ${doc.boards.length > 1 ? '<br><button type="button" class="small" data-act="dropboard">このサイズを削除</button>' : ''}`;
       check();
@@ -1005,7 +1026,7 @@
     refresh();
   }
 
-  /* ---------- 部品を足す・設定を変える ---------- */
+  /* ---------- パーツを足す・設定を変える ---------- */
   function addItem(it) {
     const b = board();
     b.items.push(it);
@@ -1167,6 +1188,7 @@
     if (!el) return;
     const d = el.dataset;
     if (d.act) acts[d.act]();
+    else if (d.fontall !== undefined) { stopTyping(); applyFont(d.fontall); }
     else if (d.taste !== undefined) { stopTyping(); sel = ''; applyTaste(d.taste); show('stage'); }
     else if (d.size) { if (doc) { $('[data-sizes]').close(); addBoard(PRESETS.find((p) => p.id === d.size)); } else create(PRESETS.find((p) => p.id === d.size)); }
     else if (d.resume) resume(d.resume);
