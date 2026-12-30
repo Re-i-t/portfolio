@@ -30,8 +30,9 @@
   <main class="stage">
     <section class="view plan-view" data-plan-view>
       <h1 class="greet">ようこそ。気になる部屋へどうぞ。</h1>
+      <a class="to-guide" href="#guide">部屋の案内 ↓</a>
 
-      <svg class="plan" data-plan viewBox="0 0 1000 714" role="group" aria-label="間取り図">
+      <svg class="plan" data-plan viewBox="0 0 970 708" role="group" aria-label="間取り図">
         <defs>
           <clipPath id="c-profile"><rect x="40" y="40" width="300" height="290"/></clipPath>
           <clipPath id="c-contact"><rect x="560" y="40" width="130" height="290"/></clipPath>
@@ -132,14 +133,8 @@
         </g>
       </svg>
 
-      <nav class="room-list" aria-label="部屋の一覧">
-        <a href="#/works" data-room="works">Works</a>
-        <a href="#/profile" data-room="profile">Profile</a>
-        <a href="#/skills" data-room="skills">Skills</a>
-        <a href="#/play" data-room="play">Play</a>
-        <a href="#/studio" data-room="studio">Studio</a>
-        <a href="#/contact" data-room="contact">Contact</a>
-      </nav>
+      <!-- 中身は home-content から home.js が作る -->
+      <nav class="guide" id="guide" data-guide aria-label="部屋の案内"></nav>
 
     </section>
 
@@ -177,7 +172,7 @@
 {
   "rooms": {
     "works": {
-      "title": "Works", "place": "リビング",
+      "title": "Works", "place": "リビング", "frames": "飾ってある作品",
       "items": {
         "laptop": { "title": "すべての作品", "sub": "LP・Webデザイン", "works": "all" },
         "records": { "title": "音楽・アーティスト", "sub": "音楽にまつわるデザイン", "works": ["Music"] },
@@ -268,7 +263,7 @@
       }
     },
     "contact": {
-      "title": "Contact", "place": "玄関",
+      "title": "Contact", "place": "玄関", "empty": "いまは、からっぽです",
       "items": {
         "door": { "title": "間取りに戻る", "go": "#/" }
       }

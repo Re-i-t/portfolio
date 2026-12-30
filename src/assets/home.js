@@ -106,6 +106,40 @@
   addEventListener('scroll', leaveRooms, { passive: true });
   addEventListener('resize', leaveRooms);
 
+  // 部屋の案内：置いてある物の名前は rooms.js、中身の名前は home-content から取る
+  const guide = $('[data-guide]');
+  let pendingItem = ''; // 案内から選んだ物。部屋に入ったあとで開く
+  const thingName = (id, key) => {
+    const art = new DOMParser().parseFromString(rooms[id].art, 'text/html');
+    return $(`[data-item="${key}"]`, art)?.getAttribute('aria-label') ?? '';
+  };
+  guide.innerHTML = Object.entries(content.rooms).map(([id, info]) => {
+    const row = (key, thing, title) => `<li><button type="button" data-guide-item="${esc(key)}"><span>${esc(thing)}</span><b>${esc(title)}</b></button></li>`;
+    const rows = Object.entries(info.items).filter(([, it]) => !it.go).map(([key, it]) => row(key, thingName(id, key), it.title));
+    if (info.frames && works.length) rows.unshift(row('', '額縁', info.frames));
+    return `<section data-room="${esc(id)}"><h2><a href="#/${esc(id)}">${esc(info.title)}<small>${esc(info.place)}</small></a></h2><ul>${rows.join('') || `<li><p>${esc(info.empty ?? '準備中です')}</p></li>`}</ul></section>`;
+  }).join('');
+  guide.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-guide-item]');
+    if (!btn) return;
+    pendingItem = btn.dataset.guideItem;
+    location.hash = `#/${btn.closest('[data-room]').dataset.room}`;
+  });
+  // 案内と間取り図は、片方に触れるともう片方の同じ部屋にも印がつく
+  // ログイン直後は「離れた」合図が届かないことがあるので、いま触れている場所が変わったかどうかで決める
+  let marked = '';
+  function markPair(event) {
+    const el = event.target.closest?.('.guide [data-room], .plan .room');
+    const id = el?.dataset.room ?? '';
+    const fromGuide = Boolean(el && guide.contains(el));
+    const key = `${id}/${fromGuide}`;
+    if (key === marked) return;
+    marked = key;
+    $$('.room', plan).forEach((r) => r.classList.toggle('is-open', fromGuide && r.dataset.room === id));
+    $$('section', guide).forEach((s) => s.classList.toggle('is-on', !fromGuide && s.dataset.room === id));
+  }
+  ['pointerover', 'pointermove', 'focusin'].forEach((type) => document.addEventListener(type, markPair));
+
   // クリックした部屋へカメラが寄っていく
   async function zoomInto(id) {
     const hit = $(`.room[data-room="${id}"] .hit`, plan);
@@ -173,6 +207,8 @@
     if (sheet.open) sheet.close();
     hideTip();
     leaveRooms();
+    const wanted = pendingItem;
+    pendingItem = '';
     if (next === current) return;
     const from = current;
     current = next;
@@ -187,6 +223,8 @@
     navRoom.hidden = !next;
     document.title = next ? `${content.rooms[next].title} | Portfolio` : 'Portfolio';
     scrollTo(0, 0);
+    $$('.is-open, .is-on', planView).forEach((el) => el.classList.remove('is-open', 'is-on'));
+    if (next && wanted) openItem(wanted);
     if (next) scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
     if (!calm.matches) {
       (next ? box : plan).animate(
