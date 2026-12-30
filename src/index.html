@@ -7,6 +7,7 @@
 <title>Portfolio</title>
 <style>body { visibility: hidden; } /* home.css が読み込まれると表示される */</style>
 <link rel="stylesheet" href="assets/home.css">
+<link rel="stylesheet" href="assets/record.css">
 <!--WORKS_DATA-->
 </head>
 <body>
@@ -65,7 +66,7 @@
           <g class="tag"><text class="name long" x="625" y="212">CONTACT</text><text class="sub" x="625" y="238">玄関</text></g>
         </a>
 
-        <a class="room" data-room="play" href="#/play" aria-label="Play（趣味の部屋）ゲームと実験作">
+        <a class="room" data-room="play" href="#/play" aria-label="Play（趣味の部屋）ゲームと音楽">
           <rect class="hit" x="690" y="40" width="270" height="290"/>
           <g clip-path="url(#c-play)"><circle class="ink-drop" r="410"/></g>
           <rect class="floor" x="690" y="40" width="270" height="290" fill="url(#p-wood)"/>
@@ -170,6 +171,8 @@
     draft  : true の間は「仮の内容です」と表示
     shots  : 説明の左に出す画面 [{ "src": "assets/preview/xxx.jpg", "label": "名前" }]（works があれば作品の画面が自動で出る）
     mock   : 画面がまだないときの見本の絵。種類は home.js の MOCKS
+    records: レコードプレイヤーの曲 [{ "title": "曲名", "artist": "名前", "youtube": "公式動画のID", "from": 開始の秒, "to": 終わりの秒, "color": "盤の中央の色" }]
+             ジャケットは動画の画像の中央を使う。別の画像にするときは "art": "画像のURL"。"tune" と "cover" はサンプル曲用（assets/record.js）
 -->
 <script type="application/json" id="home-content">
 {
@@ -221,11 +224,15 @@
             { "label": "02", "title": "ゲーム作品 B", "note": "ここにゲームの紹介が入ります" }
           ]
         },
-        "toybox": {
-          "title": "実験・習作", "sub": "思いつきで作ったもの", "draft": true, "mock": "toys",
-          "rows": [
-            { "label": "01", "title": "実験 A", "note": "ここに小さな作品が入ります" },
-            { "label": "02", "title": "実験 B", "note": "ここに小さな作品が入ります" }
+        "record": {
+          "title": "レコード", "sub": "音楽を聴く",
+          "records": [
+            { "title": "Wake Me Up", "artist": "BLUE ENCOUNT", "youtube": "xnHGP1Qd9I0", "from": 59, "to": 82, "color": "#6d2a2e" },
+            { "title": "Slow Sunday", "artist": "サンプル曲", "tune": "lofi", "cover": ["sun", "#efe0c4", "#c4472e"], "color": "#c4472e" },
+            { "title": "Night Drive", "artist": "サンプル曲", "tune": "city", "cover": ["night", "#152238", "#f4c46a"], "color": "#1f3558" },
+            { "title": "Deep Water", "artist": "サンプル曲", "tune": "ambient", "cover": ["wave", "#0d3b3f", "#d6efe4"], "color": "#14595c" },
+            { "title": "Paper Waltz", "artist": "サンプル曲", "tune": "waltz", "cover": ["bloom", "#f6d9d5", "#b03a5b"], "color": "#b03a5b" },
+            { "title": "Block Party", "artist": "サンプル曲", "tune": "drive", "cover": ["blocks", "#f3b72f", "#1d1d1b"], "color": "#8a6410" }
           ]
         },
         "camera": {
@@ -300,6 +307,7 @@
 </script>
 
 <script src="assets/rooms.js"></script>
+<script src="assets/record.js"></script>
 <script src="assets/home.js"></script>
 </body>
 </html>

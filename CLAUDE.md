@@ -10,6 +10,10 @@
 - `src/index.html` = 間取り図と、部屋の中身の文章（`home-content` の JSON）。文章の差し替えはこの JSON だけでよい
 - `src/assets/rooms.js` = 部屋の SVG イラスト、`home.js` = 動き、`home.css` = 見た目（`style.css` は隠しページとビューア用で、トップでは使わない）
 - 詳細パネルの左のプレビューは JSON の `shots`（実際の画面。画像は `assets/preview/`）か `mock`（見本の線画。`home.js` の `MOCKS`）。`works` の項目は作品の画面が自動で出る。ツールの見た目を大きく変えたら画像も撮り直し、ファイル名を変える（画像にはキャッシュ対策の番号が付かない）
+- 趣味の部屋のレコードプレイヤーは `record.js`・`record.css`（本体の画像は `assets/record/`）。曲は JSON の `play.items.record.records` に1行ずつ足す
+  - 「〇〇の△△のサビを流して」と頼まれたら：YouTube の公式動画（「アーティスト名 - Topic」の公式音源か公式MV）を探し、埋め込み可かを確かめ、`youtube`（動画ID）・`from`・`to`（秒）・`color`（盤の中央の色）を書く。ジャケットは動画の画像の中央を使う（MV はジャケットにならないので Topic を優先し、なければ `art`）
+  - 曲名や秒数があいまいなら、推定であることを伝えて確認してもらう
+  - YouTube の規約により、動画の画面は隠さず 200×200px 以上で見せる。市販の曲の音声ファイルやジャケット画像はリポジトリに置かない（公開のため）
 - Studio のツール（モニター＝クリエイティブ制作ツール、本棚＝用語集、壁のボード＝デザインレシピ）は `src/tools/` にある。画面の骨組みと配色は `assets/builder.css`、保存・ZIP は `assets/tool-kit.js` を共有する
   - `builder/` = 入口とサイト制作。パーツは `builder-parts.js`・`builder-more.js`・`builder-ui.js`（検索バーやカレンダーなどの小さなパーツ）・`builder-fun.js`（キャンペーン・飲食などお客さん向け。始め方の構成 `LP_SETS` も）。`PARTS` に足すと一覧・設定欄・書き出しに反映。配色セットは `builder-more.js`、編集画面は `builder.js`
     - パーツごとのデザイン（ガラス・凹凸など）と、動きの選択肢・見本カードは `builder-skins.js`。`skin()` を1つ足すと全パーツで選べる

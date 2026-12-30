@@ -310,7 +310,6 @@
     timeline: () => `<path d="M170 40V360"/>${each(4, (i) => `<circle cx="170" cy="${72 + i * 84}" r="12" class="${i % 2 ? 'b' : 'a'}"/>${line(70, 72 + i * 84, 66)}<path class="t" d="M210 ${64 + i * 84}h${[210, 170, 230, 150][i]}"/>${line(210, 88 + i * 84, [340, 300, 320, 260][i])}`)}`,
     likes: () => `${each(3, (i) => `<g transform="rotate(${[-4, 2, -2][i]} ${130 + i * 190} 200)">${box4(50 + i * 190, 70, 160, 250, 'w')}${box4(64 + i * 190, 84, 132, 140, i === 1 ? 'b' : 'a', 2)}${line(76 + i * 190, 258, 90)}${line(76 + i * 190, 284, 60)}</g>`)}<path class="w" d="M130 178c-46-34-20-62 0-38c20-24 46 4 0 38z"/><path class="w" d="M296 134h44v24q0 20-22 20t-22-20zM340 140q18 0 0 22"/><path d="M496 174V124l34-8v48"/><circle cx="488" cy="174" r="9" class="w"/><circle cx="522" cy="164" r="9" class="w"/>`,
     game: () => `${box4(70, 34, 500, 290, 'k', 14)}${box4(88, 52, 464, 254, 'a', 2)}<path class="b" d="M88 262h120v-34h90v34h110v-60h144v104H88z"/><path class="w" d="M150 214h30v48h-30zM144 200h42v18h-42z"/>${each(4, (i) => `<circle cx="${250 + i * 44}" cy="${[180, 156, 156, 180][i]}" r="10" class="w"/>`)}<path class="w" d="M500 202V110l34 14l-34 16"/>${each(3, (i) => box4(108 + i * 24, 70, 16, 14, 'w', 2))}${line(230, 356, 180)}`,
-    toys: () => `${each(6, (i) => box4(40 + (i % 3) * 192, 36 + Math.floor(i / 3) * 172, 176, 156, 'awb bwa'.replace(' ', '')[i]))}<circle cx="128" cy="114" r="34" class="w"/><path d="M262 130q28-60 58 0t58 0"/><path class="w" d="M512 76l40 70h-80z"/><path class="w" d="M96 254h34v34h34v34h-68z"/><circle cx="320" cy="286" r="42"/><circle cx="320" cy="286" r="24"/><circle cx="320" cy="286" r="6" class="b"/><path class="w" d="M512 240l13 30l32 2l-25 21l8 32l-28-18l-28 18l8-32l-25-21l32-2z"/>`,
     photos: () => [[40, 32, 330, 210, 'a'], [386, 32, 214, 100, 'b'], [386, 148, 214, 220, 'w'], [40, 258, 157, 110, 'w'], [213, 258, 157, 110, 'b']].map(([x, y, w, h, c]) => `${box4(x, y, w, h, c, 2)}<path d="M${x} ${y + h * .82}l${w * .3} ${-h * .36}l${w * .2} ${h * .2}l${w * .2} ${-h * .3}l${w * .3} ${h * .42}"/><circle cx="${x + w * .78}" cy="${y + h * .26}" r="${h * .1}" class="w"/>`).join(''),
   };
 
@@ -353,6 +352,7 @@
     if (!it) return;
     hideTip();
     if (it.go) { location.hash = it.go; return; }
+    if (it.records) { window.__RECORDS__.open(it); return; }
     $('[data-sheet-title]').textContent = it.title;
     $('[data-sheet-sub]').textContent = it.sub ?? '';
     $('[data-sheet-body]').innerHTML = bodyHtml(it);
@@ -394,7 +394,7 @@
   sheet.addEventListener('click', (event) => { if (event.target === sheet) sheet.close(); });
   sheet.addEventListener('close', () => { if (sheet.open) return; $('[data-sheet-body]').innerHTML = ''; $('[data-look]').innerHTML = ''; }); // 動画を止める
   addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && current && !sheet.open && !event.defaultPrevented) location.hash = '#/';
+    if (event.key === 'Escape' && current && !document.querySelector('dialog[open]') && !event.defaultPrevented) location.hash = '#/';
   });
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('is-ready')));
   addEventListener('hashchange', () => route());

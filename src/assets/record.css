@@ -1,0 +1,124 @@
+/* 趣味の部屋のレコードプレイヤー（record.js）。本体とアームは Blender で描いた画像、盤とジャケットは CSS と canvas */
+.deck-view {
+  position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 0; overflow: hidden auto;
+  display: none; grid-template: auto minmax(min-content, 1fr) auto / minmax(0, 1fr); color: #f1ebe1;
+  background:
+    radial-gradient(90% 75% at 34% 28%, rgb(255 214 160 / .2), transparent 70%),
+    linear-gradient(#2b2522, #191513 72%, #120f0e);
+}
+.deck-view[open] { display: grid; animation: deck-in .5s; }
+.deck-view::backdrop { background: #120f0e; }
+@keyframes deck-in { from { opacity: 0; } }
+.deck-view button, .deck-view a { color: inherit; }
+.deck-view :focus-visible { outline: 2px solid #f3c27a; outline-offset: 4px; }
+.deck-view [hidden] { display: none; }
+.deck-top { display: flex; align-items: center; justify-content: space-between; padding: 18px 32px 8px; position: relative; z-index: 2; }
+.deck-top h2 { font-size: 16px; font-weight: 600; letter-spacing: .06em; }
+.deck-exit { width: 40px; height: 40px; border: 1px solid rgb(255 255 255 / .35); border-radius: 50%; font-size: 16px; line-height: 1; transition: background .2s; }
+.deck-exit:hover { background: rgb(255 255 255 / .14); }
+
+.deck-main { display: flex; align-items: center; justify-content: center; gap: clamp(28px, 4.5vw, 72px); padding: 4px 32px 0; transition: filter .5s; min-height: 0; }
+.is-showing .deck-main { filter: blur(5px) brightness(.5); }
+
+/* ---------- 本体（48×38 の枠。位置は deck.webp と同じ座標） ---------- */
+.deck { position: relative; flex: none; width: min(56vw, calc((100dvh - 290px) * 1.263), 820px); aspect-ratio: 48 / 38; }
+.deck-body { display: block; width: 100%; height: 100%; filter: drop-shadow(0 26px 26px rgb(0 0 0 / .6)) drop-shadow(0 5px 6px rgb(0 0 0 / .5)); }
+.deck-disc { position: absolute; left: 38.54%; top: 50%; width: 62.9%; aspect-ratio: 1; translate: -50% -50%; }
+.deck-disc .disc { box-shadow: 0 1px 1px rgb(0 0 0 / .8), 3px 5px 7px rgb(0 0 0 / .5); }
+.deck-arm { position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(5px 8px 4px rgb(0 0 0 / .5)); transition: filter .5s, transform .5s; transform-origin: 79.17% 25%; }
+.deck-arm.is-up { filter: drop-shadow(13px 20px 9px rgb(0 0 0 / .4)); transform: scale(1.012); }
+.deck-arm img { display: block; width: 100%; height: 100%; transform-origin: 79.17% 25%; }
+
+/* ---------- 盤 ---------- */
+.disc { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; container-type: inline-size; }
+.disc-turn, .disc-turn img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; display: block; }
+/* 溝に当たる光。盤が回っても光の位置は動かない */
+.disc-shine {
+  position: absolute; inset: 0; border-radius: 50%; mix-blend-mode: screen; pointer-events: none;
+  background: conic-gradient(from -62deg, transparent 0 1%, rgb(255 236 210 / .10) 5%, rgb(255 244 228 / .5) 9%, rgb(255 236 210 / .12) 13%, transparent 19% 44%, rgb(190 214 255 / .06) 50%, rgb(214 228 255 / .3) 57%, rgb(190 214 255 / .07) 62%, transparent 69% 100%);
+  --ring: radial-gradient(closest-side, transparent 34%, #000 36% 95%, rgb(0 0 0 / .5) 98%, transparent);
+  -webkit-mask: var(--ring); mask: var(--ring);
+}
+.disc-label {
+  position: absolute; inset: 33.4%; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 4.6cqw 3cqw; overflow: hidden; text-align: center; line-height: 1.25; color: #fff8ec;
+  background: radial-gradient(closest-side, transparent 0 39%, rgb(0 0 0 / .16) 40% 41.5%, transparent 42.5%), radial-gradient(circle at 35% 30%, rgb(255 255 255 / .18), transparent 60%), var(--c);
+  box-shadow: inset 0 0 0 .35cqw rgb(255 255 255 / .16), inset 0 0 1.6cqw rgb(0 0 0 / .4), 0 0 0 .3cqw #050505;
+}
+.disc-label b { font-size: 2.7cqw; font-weight: 700; max-width: 22cqw; max-height: 7cqw; overflow: hidden; }
+.disc-label i { position: absolute; top: 50%; left: 2.6cqw; right: 2.6cqw; translate: 0 -50%; display: flex; justify-content: space-between; font-size: 1.5cqw; font-style: normal; }
+.disc-label i::after { content: "STEREO"; }
+.disc-label small { font-size: 2cqw; opacity: .9; max-width: 20cqw; }
+.disc-hole { position: absolute; left: 50%; top: 50%; width: 2.5%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: #14110f; box-shadow: inset 0 1px 2px #000; }
+/* のせたあとは、穴から軸が見える */
+.deck-disc .disc-hole { background: radial-gradient(circle at 36% 32%, #fff, #c9c9cb 35%, #6b6b6e 75%, #333); box-shadow: 2px 3px 3px rgb(0 0 0 / .7); }
+
+/* ---------- ジャケット ---------- */
+.jk { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 1.5px; background: #2a2623; box-shadow: 0 0 0 .5px rgb(0 0 0 / .5), 1px 0 0 #d8d1c4, 2px 1px 0 #a39a8b, 6px 9px 16px rgb(0 0 0 / .5); }
+.jk-art { position: absolute; inset: 0; border-radius: inherit; background: #3a3430 center / cover; }
+/* 紙の光沢、背の折り目、角のこすれ */
+.jk::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / .35), rgb(0 0 0 / .22) 1.2%, rgb(255 255 255 / .12) 2.4%, transparent 4%),
+    radial-gradient(12% 12% at 100% 100%, rgb(255 255 255 / .2), transparent), radial-gradient(9% 9% at 100% 0, rgb(255 255 255 / .16), transparent),
+    linear-gradient(118deg, rgb(255 255 255 / .2), transparent 32% 62%, rgb(0 0 0 / .2));
+  box-shadow: inset 0 0 0 .6px rgb(255 255 255 / .22);
+}
+
+/* ---------- 棚 ---------- */
+.shelf { position: relative; z-index: 1; }
+.shelf-row { display: flex; width: max-content; max-width: 100%; margin: 0 auto; padding: 68px 90px 0 60px; overflow: auto hidden; scrollbar-width: none; }
+.shelf-row::-webkit-scrollbar { display: none; }
+.shelf::after { content: ""; display: block; height: 30px; background: linear-gradient(rgb(255 232 200 / .5), transparent 2px), repeating-linear-gradient(91deg, rgb(0 0 0 / .12) 0 1px, transparent 1px 7px, rgb(0 0 0 / .07) 7px 9px, transparent 9px 23px), linear-gradient(#8a5a36, #5b3820 60%, #38210f); box-shadow: 0 -8px 16px -4px rgb(0 0 0 / .6); position: relative; }
+.lp { position: relative; flex: none; width: 138px; margin-right: -34px; padding: 0; }
+.lp .jk { transform: perspective(640px) rotateY(-30deg); transform-origin: 0 100%; transition: transform .34s cubic-bezier(.3, 1.9, .5, 1); }
+.lp:is(:hover, :focus-visible) .jk { transform: translateY(-26px) perspective(640px) rotateY(-14deg); }
+.lp-name { position: absolute; left: 0; top: -34px; width: max-content; max-width: 220px; padding: 3px 10px; border-radius: 4px; background: #f1ebe1; color: #1d1816; font-size: 12px; line-height: 1.5; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; translate: 0 -20px; transition: opacity .15s, translate .2s; pointer-events: none; z-index: 5; }
+.lp:is(:hover, :focus-visible) { z-index: 1; }
+.lp-name b { margin-right: 8px; }
+.lp:is(:hover, :focus-visible) .lp-name { opacity: 1; translate: 0 -27px; }
+.lp.is-out { pointer-events: none; }
+.lp.is-out :is(.jk, .lp-name) { visibility: hidden; }
+.is-busy .shelf { pointer-events: none; }
+
+/* ---------- 曲の情報 ---------- */
+.deck-now { position: relative; z-index: 1; width: 356px; flex: none; display: grid; gap: 16px; }
+.deck-song { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 18px; align-items: center; }
+.deck-cover { width: 104px; aspect-ratio: 1; border: 1px dashed rgb(255 255 255 / .25); border-radius: 2px; }
+.deck-cover:not(:empty) { border-color: transparent; }
+.deck-song h3 { font-size: 19px; line-height: 1.4; font-weight: 700; }
+.deck-song p { font-size: 13px; color: #cfc5b7; margin-top: 4px; }
+.deck-song a { display: inline-block; margin-top: 6px; font-size: 12px; text-decoration: underline; text-underline-offset: 4px; }
+.deck-screen { width: 356px; max-width: 100%; height: 202px; background: #000; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 5px #0c0a09, 0 0 0 6px #4a4039, 0 14px 24px rgb(0 0 0 / .5); }
+.deck-screen iframe { display: block; width: 100%; height: 100%; border: 0; }
+.deck-say { min-height: 1.7em; font-size: 13px; color: #f3c27a; }
+.deck-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; }
+.deck-keys button { padding: 8px 16px; border: 1px solid rgb(255 255 255 / .4); border-radius: 99px; white-space: nowrap; transition: background .2s, opacity .2s; }
+.deck-keys button:hover:enabled { background: rgb(255 255 255 / .14); }
+.deck-keys button:disabled { opacity: .35; cursor: default; }
+.deck-keys label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 120px; white-space: nowrap; }
+.deck-keys input { width: 100%; min-width: 0; accent-color: #f3c27a; }
+
+/* ---------- 飛んでいる盤とジャケット ---------- */
+.deck-fly { position: fixed; inset: 0; z-index: 10; pointer-events: none; overflow: hidden; }
+.deck-fly > div { position: absolute; will-change: transform; }
+.fly-jacket { z-index: 1; }
+.fly-disc .disc { transition: box-shadow .5s; box-shadow: 4px 7px 12px rgb(0 0 0 / .55); }
+.fly-disc.is-high .disc { box-shadow: 26px 40px 46px rgb(0 0 0 / .5); }
+
+@media (max-width: 900px), (max-aspect-ratio: 1) {
+  .deck-top { padding: 10px 20px 4px; }
+  .deck-main { flex-direction: column; justify-content: flex-start; gap: 14px; padding: 0 16px; }
+  .deck { width: min(100%, 620px, calc((100dvh - 572px) * 1.263)); min-width: min(100%, 280px); }
+  .deck-now { width: min(100%, 420px); gap: 10px; }
+  .deck-song { grid-template-columns: 58px minmax(0, 1fr); gap: 14px; }
+  .deck-cover { width: 58px; }
+  .deck-song h3 { font-size: 16px; }
+  .deck-song p, .deck-song a { margin: 0; }
+  .deck-screen { width: 100%; }
+  .lp { width: 88px; margin-right: -18px; }
+  .lp:is(:hover, :focus-visible) .jk { transform: translateY(-16px) perspective(640px) rotateY(-14deg); }
+  .lp-name { display: none; }
+  .shelf-row { padding: 34px 40px 0 20px; }
+  .shelf::after { height: 18px; }
+}
