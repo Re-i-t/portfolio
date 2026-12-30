@@ -20,103 +20,95 @@
   const tip = $('[data-tip]');
   const sheet = $('[data-sheet]');
 
-  $('[data-count]').textContent = `${works.length}点`;
-
   /* ---------- 間取り図 ---------- */
   function toPlanPoint(event) {
     return new DOMPoint(event.clientX, event.clientY).matrixTransform(plan.getScreenCTM().inverse());
   }
 
-  // 波紋と水しぶき。SVG の中で動かすと図全体が毎コマ描き直されて重いので、
-  // 上に重ねた HTML の層で transform と opacity だけを動かす
+  // 波紋：部屋に乗っている間だけ「タン・タン・タン（休み）」を繰り返す。
+  // SVG の中で動かすと図全体が毎コマ描き直されて重いので、上に重ねた HTML の層で動かす
   const water = $('[data-water]');
-  const MAX_POOLS = 3;
-  let zooming = false; // 部屋へ寄っている間は波紋を出さない
-  const STEP = 90; // 部屋の中をこの距離（px）動くごとに小さな波紋を出す
+  const RING_SIZE = 150; // 波紋の大きさ（px）。すべて同じ
+  const RING_LIFE = 900; // 1つの波紋が広がって消えるまで（ミリ秒）
+  const BEATS = [0, 240, 480]; // 3連続のタイミング
+  const CYCLE = 2100; // 次の3連続までの間隔
+  let zooming = false; // 部屋へ寄っている間は出さない
+  let beatTimers = [];
+  const pointer = { x: 0, y: 0 };
 
-  function pool(room, life) {
-    const r = $('.hit', room).getBoundingClientRect();
-    const el = document.createElement('div');
-    el.className = 'pool';
-    el.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
-    while (water.childElementCount >= MAX_POOLS) water.firstElementChild.remove();
-    water.append(el);
-    setTimeout(() => el.remove(), life);
-    return { el, left: r.left, top: r.top };
+  function stopRipples() {
+    beatTimers.forEach(clearTimeout);
+    beatTimers = [];
+    water.replaceChildren();
   }
 
-  function ring(host, x, y, size, delay, duration) {
+  function ring(host, origin) {
     const el = document.createElement('i');
     el.className = 'ring';
-    el.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
+    el.style.cssText = `left:${pointer.x - origin.left - RING_SIZE / 2}px;top:${pointer.y - origin.top - RING_SIZE / 2}px;width:${RING_SIZE}px;height:${RING_SIZE}px`;
     host.append(el);
     el.animate(
-      [{ transform: 'scale(.04)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0.85, offset: 0.55 }, { transform: 'scale(1)', opacity: 0 }],
-      { duration, delay, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'both' },
+      [{ transform: 'scale(.08)', opacity: 1 }, { opacity: 0.9, offset: 0.5 }, { transform: 'scale(1)', opacity: 0 }],
+      { duration: RING_LIFE, easing: 'cubic-bezier(.2,.6,.4,1)', fill: 'both' },
     );
+    setTimeout(() => el.remove(), RING_LIFE);
   }
 
-  function drop(host, x, y, dx, dy, delay) {
-    const el = document.createElement('i');
-    el.className = 'drop';
-    el.style.cssText = `left:${x - 5}px;top:${y - 5}px`;
-    host.append(el);
-    el.animate([
-      { transform: 'translate(0, 0) scale(.2)', opacity: 1, easing: 'cubic-bezier(.2,.7,.5,1)' },
-      { transform: `translate(${dx * 0.55}px, ${dy - 46}px) scale(1)`, opacity: 1, offset: 0.5, easing: 'cubic-bezier(.5,0,.8,.4)' },
-      { transform: `translate(${dx}px, ${dy}px) scale(.7)`, opacity: 1, offset: 0.98 },
-      { transform: `translate(${dx}px, ${dy}px) scale(0)`, opacity: 0 },
-    ], { duration: 460, delay, fill: 'both' });
-  }
-
-  function splash(room, clientX, clientY) {
+  function startRipples(room) {
+    stopRipples();
     if (calm.matches || zooming) return;
-    const p = pool(room, 1500);
-    const [x, y] = [clientX - p.left, clientY - p.top];
-    ring(p.el, x, y, 150, 0, 800);
-    ring(p.el, x, y, 240, 130, 950);
-    ring(p.el, x, y, 330, 260, 1100);
-    // 粒が跳ねて、落ちた先でも小さな波紋が広がる
-    [[-78, 18], [64, 30], [-30, 52], [92, -14]].forEach(([dx, dy], i) => {
-      const delay = i * 90;
-      drop(p.el, x, y, dx, dy, delay);
-      ring(p.el, x + dx, y + dy, 64, delay + 440, 600);
-    });
-  }
-
-  function ripple(room, clientX, clientY) {
-    if (calm.matches || zooming) return;
-    const p = pool(room, 750);
-    ring(p.el, clientX - p.left, clientY - p.top, 84, 0, 700);
+    const origin = $('.hit', room).getBoundingClientRect();
+    const host = document.createElement('div');
+    host.className = 'pool';
+    host.style.cssText = `left:${origin.left}px;top:${origin.top}px;width:${origin.width}px;height:${origin.height}px`;
+    water.append(host);
+    const phrase = () => {
+      ring(host, origin);
+      beatTimers = [
+        ...BEATS.slice(1).map((ms) => setTimeout(() => ring(host, origin), ms)),
+        setTimeout(phrase, CYCLE),
+      ];
+    };
+    phrase();
   }
 
   $$('.room', plan).forEach((room) => {
     const hit = $('.hit', room).getBBox();
-    let last = [0, 0];
     const setOrigin = (x, y) => {
       room.style.setProperty('--x', `${x}px`);
       room.style.setProperty('--y', `${y}px`);
     };
     setOrigin(hit.x + hit.width / 2, hit.y + hit.height / 2);
-    room.addEventListener('pointerenter', (event) => {
-      if (event.pointerType === 'touch') return;
-      const p = toPlanPoint(event);
-      setOrigin(p.x, p.y);
-      splash(room, event.clientX, event.clientY);
-      last = [event.clientX, event.clientY];
-    });
-    room.addEventListener('pointermove', (event) => {
-      if (event.pointerType === 'touch') return;
-      if (Math.hypot(event.clientX - last[0], event.clientY - last[1]) < STEP) return;
-      last = [event.clientX, event.clientY];
-      ripple(room, event.clientX, event.clientY);
-    });
   });
+
+  // ロック画面から切り替わった直後は、マウスが止まっていても pointerenter が毎コマ届き、
+  // pointerleave は届かないことがある。回数に頼らず「いまどの部屋の上か」が変わったときだけ動かす
+  let activeRoom = null;
+  function trackRoom(event) {
+    if (event.pointerType === 'touch') return;
+    [pointer.x, pointer.y] = [event.clientX, event.clientY];
+    const room = event.target.closest?.('.plan .room') ?? null;
+    if (room === activeRoom) return;
+    activeRoom = room;
+    if (!room) { stopRipples(); return; }
+    const p = toPlanPoint(event);
+    room.style.setProperty('--x', `${p.x}px`);
+    room.style.setProperty('--y', `${p.y}px`);
+    startRipples(room);
+  }
+  function leaveRooms() {
+    activeRoom = null;
+    stopRipples();
+  }
+  document.addEventListener('pointerover', trackRoom);
+  document.addEventListener('pointermove', trackRoom);
+  document.documentElement.addEventListener('pointerleave', leaveRooms);
+  addEventListener('scroll', leaveRooms, { passive: true });
+  addEventListener('resize', leaveRooms);
 
   // クリックした部屋へカメラが寄っていく
   async function zoomInto(id) {
     const hit = $(`.room[data-room="${id}"] .hit`, plan);
-    water.replaceChildren();
     if (!hit || calm.matches) return;
     zooming = true;
     const b = hit.getBBox();
@@ -180,6 +172,7 @@
     const next = rooms[id] && content.rooms[id] ? id : '';
     if (sheet.open) sheet.close();
     hideTip();
+    leaveRooms();
     if (next === current) return;
     const from = current;
     current = next;

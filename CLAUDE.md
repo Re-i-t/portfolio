@@ -5,7 +5,7 @@
   中身は 競馬予想 `secret/keiba/` ・ TOEIC `secret/toeic/` ・ 作品一覧 `secret/gallery.html`
   ページを増やしたらメニューにカードを1枚足す
 
-## トップページ（2LDK の間取り図）
+## トップページ（間取り図）
 
 - `src/index.html` = 間取り図と、部屋の中身の文章（`home-content` の JSON）。文章の差し替えはこの JSON だけでよい
 - `src/assets/rooms.js` = 部屋の SVG イラスト、`home.js` = 動き、`home.css` = 見た目（`style.css` は隠しページとビューア用で、トップでは使わない）

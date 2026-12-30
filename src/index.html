@@ -20,7 +20,8 @@
         <rect x="320" y="20" width="220" height="290"/>
         <a href="#/contact" data-room="contact" aria-label="Contact"><rect x="540" y="20" width="140" height="290"/></a>
         <a href="#/play" data-room="play" aria-label="Play"><rect x="680" y="20" width="260" height="290"/></a>
-        <a href="#/works" data-room="works" aria-label="Works"><rect x="20" y="310" width="660" height="310"/></a>
+        <a href="#/works" data-room="works" aria-label="Works"><rect x="230" y="310" width="450" height="310"/></a>
+        <a href="#/studio" data-room="studio" aria-label="Studio"><rect x="20" y="310" width="210" height="310"/></a>
         <a href="#/skills" data-room="skills" aria-label="Skills"><rect x="680" y="310" width="260" height="310"/></a>
       </svg>
     </nav>
@@ -30,12 +31,13 @@
     <section class="view plan-view" data-plan-view>
       <h1 class="greet">ようこそ。気になる部屋へどうぞ。</h1>
 
-      <svg class="plan" data-plan viewBox="0 0 1000 714" role="group" aria-label="2LDKの間取り図">
+      <svg class="plan" data-plan viewBox="0 0 1000 714" role="group" aria-label="間取り図">
         <defs>
           <clipPath id="c-profile"><rect x="40" y="40" width="300" height="290"/></clipPath>
           <clipPath id="c-contact"><rect x="560" y="40" width="130" height="290"/></clipPath>
           <clipPath id="c-play"><rect x="690" y="40" width="270" height="290"/></clipPath>
-          <clipPath id="c-works"><rect x="40" y="330" width="650" height="310"/></clipPath>
+          <clipPath id="c-works"><rect x="250" y="330" width="440" height="310"/></clipPath>
+          <clipPath id="c-studio"><rect x="40" y="330" width="210" height="310"/></clipPath>
           <clipPath id="c-skills"><rect x="690" y="330" width="270" height="310"/></clipPath>
           <clipPath id="c-secret"><rect x="340" y="190" width="110" height="140"/></clipPath>
           <pattern id="p-wall" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#f6f5f2"/><path d="M0 0V5" stroke="#141414" stroke-width="1.1"/></pattern>
@@ -72,13 +74,23 @@
         </a>
 
         <a class="room" data-room="works" href="#/works" aria-label="Works（リビング）制作した作品">
-          <rect class="hit" x="40" y="330" width="650" height="310"/>
-          <g clip-path="url(#c-works)"><circle class="ink-drop" r="730"/></g>
-          <rect class="floor" x="40" y="330" width="650" height="310" fill="url(#p-wood)"/>
-          <g class="fix"><rect x="62" y="400" width="64" height="176" rx="12"/><rect x="82" y="412" width="40" height="74" rx="6"/><rect x="82" y="490" width="40" height="74" rx="6"/><path class="o fine" d="M68 410V566M73 410V566M88 420C96 424 108 424 116 420M88 478C96 474 108 474 116 478M88 498C96 502 108 502 116 498M88 556C96 552 108 552 116 556"/><rect x="88" y="432" width="26" height="26" rx="3" transform="rotate(12 101 445)"/></g>
-          <g class="fix"><rect x="146" y="426" width="88" height="124" rx="2"/><rect x="160" y="444" width="60" height="88" rx="4"/><path class="o fine" d="M146 432H234M146 544H234M151 426V421M163 426V421M175 426V421M187 426V421M199 426V421M211 426V421M223 426V421M151 550V555M163 550V555M175 550V555M187 550V555M199 550V555M211 550V555M223 550V555M168 452C174 478 168 500 172 524M182 452C188 480 182 500 186 524M198 452C204 476 198 504 202 524"/><circle cx="190" cy="470" r="8"/></g>
-          <g class="fix"><circle cx="560" cy="530" r="44"/><circle cx="500" cy="530" r="13"/><circle cx="620" cy="530" r="13"/><circle cx="560" cy="592" r="13"/><circle cx="560" cy="468" r="13"/><circle class="o fine" cx="560" cy="530" r="39"/><circle cx="560" cy="530" r="9"/><path class="o fine" d="M560 521C556 514 562 510 560 506M551 530C544 526 540 532 536 530M569 530C576 534 580 528 584 530M560 539C564 546 558 550 560 554M492 524H508M492 536H508M612 524H628M612 536H628M554 586V598M566 586V598M554 462V474M566 462V474"/></g>
-          <g class="tag"><text class="name" x="365" y="480">WORKS</text><text class="sub" x="365" y="506">リビング 13帖</text></g>
+          <rect class="hit" x="250" y="330" width="440" height="310"/>
+          <g clip-path="url(#c-works)"><circle class="ink-drop" r="560"/></g>
+          <rect class="floor" x="250" y="330" width="440" height="310" fill="url(#p-wood)"/>
+          <g transform="translate(210 30)"><g class="fix"><rect x="62" y="400" width="64" height="176" rx="12"/><rect x="82" y="412" width="40" height="74" rx="6"/><rect x="82" y="490" width="40" height="74" rx="6"/><path class="o fine" d="M68 410V566M73 410V566M88 420C96 424 108 424 116 420M88 478C96 474 108 474 116 478M88 498C96 502 108 502 116 498M88 556C96 552 108 552 116 556"/><rect x="88" y="432" width="26" height="26" rx="3" transform="rotate(12 101 445)"/></g></g>
+          <g transform="translate(206 30)"><g class="fix"><rect x="146" y="426" width="88" height="124" rx="2"/><rect x="160" y="444" width="60" height="88" rx="4"/><path class="o fine" d="M146 432H234M146 544H234M151 426V421M163 426V421M175 426V421M187 426V421M199 426V421M211 426V421M223 426V421M151 550V555M163 550V555M175 550V555M187 550V555M199 550V555M211 550V555M223 550V555M168 452C174 478 168 500 172 524M182 452C188 480 182 500 186 524M198 452C204 476 198 504 202 524"/><circle cx="190" cy="470" r="8"/></g></g>
+          <g transform="translate(45 25)"><g class="fix"><circle cx="560" cy="530" r="44"/><circle cx="500" cy="530" r="13"/><circle cx="620" cy="530" r="13"/><circle cx="560" cy="592" r="13"/><circle cx="560" cy="468" r="13"/><circle class="o fine" cx="560" cy="530" r="39"/><circle cx="560" cy="530" r="9"/><path class="o fine" d="M560 521C556 514 562 510 560 506M551 530C544 526 540 532 536 530M569 530C576 534 580 528 584 530M560 539C564 546 558 550 560 554M492 524H508M492 536H508M612 524H628M612 536H628M554 586V598M566 586V598M554 462V474M566 462V474"/></g></g>
+          <g class="tag"><text class="name" x="530" y="412">WORKS</text><text class="sub" x="530" y="438">リビング 8帖</text></g>
+        </a>
+
+        <a class="room" data-room="studio" href="#/studio" aria-label="Studio（作業部屋）制作中のもの">
+          <rect class="hit" x="40" y="330" width="210" height="310"/>
+          <g clip-path="url(#c-studio)"><circle class="ink-drop" r="390"/></g>
+          <rect class="floor" x="40" y="330" width="210" height="310" fill="url(#p-herring)"/>
+          <g class="fix"><rect x="60" y="350" width="96" height="28" rx="2"/><path class="o" d="M92 350V378M124 350V378"/><path class="o fine" d="M66 354V374M71 354V374M76 354V374M82 354V374M98 356H118V372H98ZM130 354V374M135 354V374M141 354V374M147 354V374"/></g>
+          <g class="fix"><rect x="62" y="572" width="166" height="52" rx="3"/><rect x="112" y="600" width="66" height="14" rx="2"/><rect x="118" y="580" width="54" height="12" rx="2"/><path class="o fine" d="M122 584H168M122 588H168M184 584H216V612H184ZM190 590H210M190 596H210M190 602H204M72 612L100 584M76 616L104 588M72 612L76 616M100 584L104 588"/><circle cx="84" cy="586" r="7"/></g>
+          <g class="fix"><circle cx="145" cy="545" r="17"/><circle class="o" cx="145" cy="545" r="12"/><path class="o fine" d="M145 533V557M133 545H157"/></g>
+          <g class="tag"><text class="name" x="145" y="468">STUDIO</text><text class="sub" x="145" y="494">作業部屋 4帖</text></g>
         </a>
 
         <a class="room" data-room="skills" href="#/skills" aria-label="Skills（キッチン）できること">
@@ -104,15 +116,15 @@
 
         <!-- 壁・ドア・窓 -->
         <g pointer-events="none">
-          <path class="wall" d="M40 40H960V640H40Z"/><path class="wall inner" d="M40 330H690M340 40V330M560 40V330M690 40V330M690 330H960M340 190H560M450 190V330"/>
-          <path class="wall-fill" d="M40 40H960V640H40Z"/><path class="wall-fill inner" d="M40 330H690M340 40V330M560 40V330M690 40V330M690 330H960M340 190H560M450 190V330"/>
-          <path class="gap" d="M700 330H790M572 330H678M250 330H320M690 240V304M560 130V180M560 210V262M360 330H430M588 40H662"/><path class="thin" d="M700 326.5V333.5M790 326.5V333.5M572 326.5V333.5M678 326.5V333.5M250 326.5V333.5M320 326.5V333.5M686.5 240H693.5M686.5 304H693.5M556.5 130H563.5M556.5 180H563.5M556.5 210H563.5M556.5 262H563.5M360 326.5V333.5M430 326.5V333.5M588 35V45M662 35V45"/>
+          <path class="wall" d="M40 40H960V640H40Z"/><path class="wall inner" d="M40 330H690M340 40V330M560 40V330M690 40V330M690 330H960M340 190H560M450 190V330M250 330V640"/>
+          <path class="wall-fill" d="M40 40H960V640H40Z"/><path class="wall-fill inner" d="M40 330H690M340 40V330M560 40V330M690 40V330M690 330H960M340 190H560M450 190V330M250 330V640"/>
+          <path class="gap" d="M700 330H790M572 330H678M262 330H332M250 350V414M690 240V304M560 130V180M560 210V262M360 330H430M588 40H662"/><path class="thin" d="M700 326.5V333.5M790 326.5V333.5M572 326.5V333.5M678 326.5V333.5M262 326.5V333.5M332 326.5V333.5M246.5 350H253.5M246.5 414H253.5M686.5 240H693.5M686.5 304H693.5M556.5 130H563.5M556.5 180H563.5M556.5 210H563.5M556.5 262H563.5M360 326.5V333.5M430 326.5V333.5M588 35V45M662 35V45"/>
           <path class="thin" d="M690 336V634" stroke-dasharray="7 6"/>
-          <path class="thin" d="M250 330V260H254V330M690 304H626V300H690M560 180H510V176H560M560 262H508V258H560"/>
-          <path class="thin arc" d="M250 260A70 70 0 0 1 320 330M626 304A64 64 0 0 1 690 240M510 180A50 50 0 0 1 560 130M508 262A52 52 0 0 1 560 210"/>
+          <path class="thin" d="M262 330V260H266V330M250 414H186V410H250M690 304H626V300H690M560 180H510V176H560M560 262H508V258H560"/>
+          <path class="thin arc" d="M262 260A70 70 0 0 1 332 330M186 414A64 64 0 0 1 250 350M626 304A64 64 0 0 1 690 240M510 180A50 50 0 0 1 560 130M508 262A52 52 0 0 1 560 210"/>
           <path class="thin" d="M360 328H398M392 332H430M588 38H662M588 42H662"/>
-          <path class="win" d="M100 35H280V45H100ZM760 35H890V45H760ZM35 120H45V240H35ZM150 635H580V645H150ZM955 400H965V520H955Z"/>
-          <path class="thin" d="M100 38.5H192M188 41.5H280M760 38.5H827M823 41.5H890M38.5 120V182M41.5 178V240M150 638.5H260M255 641.5H365M365 641.5H475M470 638.5H580M365 635V645M958.5 400V462M961.5 458V520"/>
+          <path class="win" d="M100 35H280V45H100ZM760 35H890V45H760ZM35 120H45V240H35ZM90 635H200V645H90ZM300 635H640V645H300ZM955 400H965V520H955Z"/>
+          <path class="thin" d="M100 38.5H192M188 41.5H280M760 38.5H827M823 41.5H890M38.5 120V182M41.5 178V240M90 638.5H147M143 641.5H200M300 638.5H388M383 641.5H470M470 641.5H557M552 638.5H640M470 635V645M958.5 400V462M961.5 458V520"/>
           <path class="thin" d="M60 645V704H670V645M65 645V699H665V645"/>
           <path class="thin arc" d="M85 699V704M105 699V704M125 699V704M145 699V704M165 699V704M185 699V704M205 699V704M225 699V704M245 699V704M265 699V704M285 699V704M305 699V704M325 699V704M345 699V704M365 699V704M385 699V704M405 699V704M425 699V704M445 699V704M465 699V704M485 699V704M505 699V704M525 699V704M545 699V704M565 699V704M585 699V704M605 699V704M625 699V704M645 699V704"/>
           <g class="dims"><path class="thin" d="M40 16H960M40 12V26M36 20L44 12M340 12V26M336 20L344 12M560 12V26M556 20L564 12M690 12V26M686 20L694 12M960 12V26M956 20L964 12"/><text x="190" y="9">3,000</text><text x="450" y="9">2,200</text><text x="625" y="9">1,300</text><text x="825" y="9">2,700</text><path class="thin" d="M16 40V640M12 40H26M12 44L20 36M12 330H26M12 334L20 326M12 640H26M12 644L20 636"/><text x="9" y="185" transform="rotate(-90 9 185)">2,900</text><text x="9" y="485" transform="rotate(-90 9 485)">3,100</text>
@@ -125,14 +137,10 @@
         <a href="#/profile" data-room="profile">Profile</a>
         <a href="#/skills" data-room="skills">Skills</a>
         <a href="#/play" data-room="play">Play</a>
+        <a href="#/studio" data-room="studio">Studio</a>
         <a href="#/contact" data-room="contact">Contact</a>
       </nav>
 
-      <dl class="spec">
-        <div><dt>間取り</dt><dd>2LDK</dd></div>
-        <div><dt>入居者</dt><dd>レイ</dd></div>
-        <div><dt>展示中の作品</dt><dd data-count></dd></div>
-      </dl>
     </section>
 
     <section class="view room-view" data-room-view hidden>
@@ -229,6 +237,14 @@
             { "label": "02", "title": "写真 B", "note": "ここに写真が入ります" }
           ]
         }
+      }
+    },
+    "studio": {
+      "title": "Studio", "place": "作業部屋",
+      "items": {
+        "desk": { "title": "いま作っているもの", "sub": "制作中の作品" },
+        "board": { "title": "アイデア", "sub": "これから作りたいもの" },
+        "files": { "title": "制作の記録", "sub": "作ったときのメモ" }
       }
     },
     "contact": {
