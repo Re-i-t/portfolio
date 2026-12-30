@@ -130,6 +130,7 @@ function upgradeMemoSheet_() {
   const sh = SpreadsheetApp.getActive().getSheetByName('馬メモ');
   if (!sh || sh.getLastColumn() < 1) return;
   const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(baseName_);
+  addRetiredColumn_(sh, head);
   if (head.includes('苦手コース')) return;
   const good = head.indexOf('得意コース');
   const at = good >= 0 ? good + 1 : head.filter(Boolean).length;
@@ -137,6 +138,26 @@ function upgradeMemoSheet_() {
   sh.getRange(1, at + 1).setValue('苦手コース（例 東京・京都）').setFontWeight('bold').setHorizontalAlignment('center')
     .setBackground(sh.getRange(1, 1).getBackground());
   sh.setColumnWidth(at + 1, 150);
+}
+
+// 馬メモに「引退」の列がなければ右端に足す。「引退」と入れた馬は灰色になり、予想で読み込まれない
+function addRetiredColumn_(sh, head) {
+  const found = head.indexOf('引退') + 1;
+  const at = found || sh.getLastColumn() + 1;
+  if (sh.getMaxColumns() < at) sh.insertColumnAfter(sh.getMaxColumns());
+  sh.getRange(1, at).setValue('引退').setFontWeight('bold').setHorizontalAlignment('center')
+    .setBackground(sh.getRange(1, 1).getBackground()).setFontColor(sh.getRange(1, 1).getFontColor());
+  sh.setColumnWidth(at, 60);
+  const rows = Math.max(sh.getMaxRows() - 1, 1);
+  sh.getRange(2, at, rows, 1).setHorizontalAlignment('center')
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['引退'], true).setAllowInvalid(true).build());
+  const letter = sh.getRange(1, at).getA1Notation().replace(/\d+/, '');
+  const formula = `=$${letter}2="引退"`;
+  const has = sh.getConditionalFormatRules().some((x) => x.getBooleanCondition() && String(x.getBooleanCondition().getCriteriaValues()[0]).replace(/\s/g, '') === formula);
+  if (has) return;
+  const rule = SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(formula)
+    .setBackground('#eeeeee').setFontColor('#888888').setRanges([sh.getRange(2, 1, rows, at)]).build();
+  sh.setConditionalFormatRules([...sh.getConditionalFormatRules(), rule]);
 }
 
 // 予想ルール：あとから決める予想の決まりごと（天気・馬場ごとのコースの補正、軽視する不利など）
@@ -211,7 +232,7 @@ const GUIDE = [
   ['h', '② どのシートに書く？（迷ったらここを見る）'],
   ['p', 'レース1つを、出走馬まとめて記録したい　　　　　→ レース記録'],
   ['p', 'ある馬の過去のレースを、その馬のことだけ書きたい　→ 馬別記録'],
-  ['p', 'その日の馬場の様子（内が伸びた・前が残った）　　→ 馬場傾向'],
+  ['p', 'その日は何が有利だったか（内が伸びた・前が残った）→ 馬場傾向'],
   ['p', 'その競馬場・コースの、いつもの特徴　　　　　　　→ コース特性'],
   ['p', 'その馬の得意・不得意（距離・脚質・道悪など）　　→ 馬メモ'],
   ['p', 'YouTuber や予想家の予想　　　　　　　　　　　　→ 予想家'],
@@ -254,12 +275,12 @@ const GUIDE = [
   ['p', '・3レース分なら3行。同じレースの他の馬も書きたいときは、馬名を変えて行を足すだけ'],
   ['e', '例）馬名：ドウデュース　日付：2023/11/26　競馬場：東京　レース名：ジャパンカップ　コース：芝2400m　着：4　結果コメント：直線しぶとく伸びた'],
   [''],
-  ['h', '⑤ 馬場傾向　…　1行＝ある日の、ある競馬場の馬場'],
+  ['h', '⑤ 馬場傾向　…　1行＝ある日の、ある競馬場で「何が有利だったか」の記録'],
   ['p', '・日付・競馬場・芝ダ（芝 か ダ）・馬場状態（良/稍重/重/不良）を書く'],
-  ['p', '・内外：内側を走った馬が有利なら ＋、外側が有利なら −（−2〜＋2）。ふつうなら 0'],
-  ['p', '・前後：前にいた馬（逃げ・先行）が有利なら ＋、後ろから来た馬（差し・追込）が有利なら −'],
+  ['p', '・内外：内側を走った馬が有利だったら ＋、外側が有利だったら −（−2〜＋2）。ふつうなら 0'],
+  ['p', '・前後：前にいた馬（逃げ・先行）が有利だったら ＋、後ろから来た馬（差し・追込）が有利だったら −'],
   ['p', '・メモ：「内ラチ沿いがよく伸びた」など、見たままでOK'],
-  ['p', '・予想では、この日の馬場傾向がいちばん優先されます'],
+  ['p', '・馬場は日によって変わるので、予想では1日だけの結果で決めません。3日分以上たまったら、コース特性と合わせた平均を目安に使います'],
   [''],
   ['h', '⑥ コース特性　…　1行＝1コースのいつもの特徴'],
   ['p', '・主要なコースは最初から入れてあります。新しく知ったことだけ書き足せばOK'],
@@ -270,6 +291,7 @@ const GUIDE = [
   ['p', '・馬名・脚質（逃/先/差/追）・得意距離（1600-2000 のように）・馬場適性（道悪◎ など）・得意コース・苦手コース・メモ'],
   ['p', '・得意コース／苦手コース には競馬場名を書きます（例 中山・阪神）。予想のとき、そのレースの競馬場が入っていれば加点／減点します'],
   ['p', '・レースの結果ではなく、その馬の性質を書きます（結果は レース記録 か 馬別記録 へ）'],
+  ['p', '・引退した馬は、右端の「引退」の列で「引退」を選びます。行が灰色になり、予想のときに読み込まなくなります（記録は残ります）'],
   [''],
   ['h', '⑧ 予想家　…　1行＝1人の予想家が1頭につけた印'],
   ['p', '・日付・競馬場・R・レース名・予想家（名前）・URL・馬名・印（◎○▲△☆）・コメント'],
@@ -310,14 +332,14 @@ const HEADER_NOTES = {
   },
   '馬場傾向': {
     '日付': '例）2026/12/21', '競馬場': '例）中山', '芝ダ': '芝 か ダ', '馬場状態': '良・稍重・重・不良',
-    '内外': '内が有利なら ＋1〜＋2、外が有利なら −1〜−2、ふつうは 0', '前後': '逃げ・先行が有利なら ＋、差し・追込が有利なら −、ふつうは 0',
+    '内外': 'その日、内が有利だったら ＋1〜＋2、外が有利だったら −1〜−2、ふつうは 0', '前後': 'その日、逃げ・先行が有利だったら ＋、差し・追込が有利だったら −、ふつうは 0',
     'メモ': '見たままでOK。例）内ラチ沿いがよく伸びた',
   },
   'コース特性': {
     '競馬場': '例）中山', '芝ダ': '芝 か ダ', '距離': '例）1600\n空欄なら競馬場全体の特徴', '内外': '内枠が有利なら ＋、外枠が有利なら −', '前後': '逃げ・先行が有利なら ＋、差し・追込が有利なら −', '特徴': 'そのコースのいつもの特徴',
   },
   '馬メモ': {
-    '馬名': '馬の名前（1頭1行）', '脚質': '逃・先・差・追', '得意距離': '例）1600-2000', '馬場適性': '例）道悪◎ ／ 良馬場向き', '得意コース': '得意な競馬場。例）中山・阪神\n予想で加点', '苦手コース': '苦手な競馬場。例）東京・京都\n予想で減点', 'メモ': 'その馬の性質。結果は レース記録・馬別記録 へ',
+    '馬名': '馬の名前（1頭1行）', '引退': '引退した馬だけ「引退」を選ぶ\n予想で読み込まなくなります', '脚質': '逃・先・差・追', '得意距離': '例）1600-2000', '馬場適性': '例）道悪◎ ／ 良馬場向き', '得意コース': '得意な競馬場。例）中山・阪神\n予想で加点', '苦手コース': '苦手な競馬場。例）東京・京都\n予想で減点', 'メモ': 'その馬の性質。結果は レース記録・馬別記録 へ',
   },
   '予想家': {
     '日付': 'レースの日', 'R': '何レース目か', '予想家': '予想した人の名前（YouTuber名など）', 'URL': '動画やページのURL', '馬名': '印をつけた馬', '印': '◎ ○ ▲ △ ☆ など', 'コメント': 'その馬を推す理由を短く',
@@ -495,7 +517,11 @@ function upsertRows_(sheetName, rows, keys) {
     if (rowIndex < 0) {
       const line = new Array(header.length).fill('');
       Object.keys(r).forEach((k) => { line[col(k)] = r[k]; });
-      sh.appendRow(line);
+      // appendRow だと新しい行の書式が標準になり、通過「4-4-4」が日付に化ける。文字の書式にしてから書く
+      const at = sh.getLastRow() + 1;
+      if (at > sh.getMaxRows()) sh.insertRowAfter(sh.getMaxRows());
+      if (col('通過') >= 0) sh.getRange(at, col('通過') + 1).setNumberFormat('@');
+      sh.getRange(at, 1, 1, line.length).setValues([line]);
       values.push(line.map(String));
       added += 1;
     } else {
