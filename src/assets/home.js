@@ -6,7 +6,6 @@
   const content = JSON.parse(document.querySelector('#home-content').textContent);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const PREVIEW_WIDTH = 1440;
-  const SVG = 'http://www.w3.org/2000/svg';
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -28,31 +27,72 @@
     return new DOMPoint(event.clientX, event.clientY).matrixTransform(plan.getScreenCTM().inverse());
   }
 
-  function confetti(x, y) {
-    if (calm.matches) return;
-    const colors = ['#ffc83d', '#ff7a59', '#86b6ff', '#6fd3a3', '#ff9ec4'];
-    for (let i = 0; i < 10; i += 1) {
-      const el = document.createElementNS(SVG, i % 2 ? 'circle' : 'rect');
-      if (i % 2) el.setAttribute('r', '6');
-      else { el.setAttribute('width', '11'); el.setAttribute('height', '11'); }
-      el.setAttribute('class', 'confetti');
-      el.setAttribute('fill', colors[i % colors.length]);
-      el.setAttribute('stroke', '#141414');
-      el.setAttribute('stroke-width', '1');
-      plan.append(el);
-      const angle = (i / 10) * Math.PI * 2 + Math.random() * 0.5;
-      const dist = 50 + Math.random() * 50;
-      const [dx, dy] = [Math.cos(angle) * dist, Math.sin(angle) * dist];
-      el.animate([
-        { transform: `translate(${x}px, ${y}px) scale(0)` },
-        { transform: `translate(${x + dx}px, ${y + dy - 24}px) rotate(120deg) scale(1)`, offset: 0.45 },
-        { transform: `translate(${x + dx * 1.2}px, ${y + dy + 26}px) rotate(260deg) scale(0)` },
-      ], { duration: 750, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => el.remove();
-    }
+  // 波紋と水しぶき。SVG の中で動かすと図全体が毎コマ描き直されて重いので、
+  // 上に重ねた HTML の層で transform と opacity だけを動かす
+  const water = $('[data-water]');
+  const MAX_POOLS = 3;
+  let zooming = false; // 部屋へ寄っている間は波紋を出さない
+  const STEP = 90; // 部屋の中をこの距離（px）動くごとに小さな波紋を出す
+
+  function pool(room, life) {
+    const r = $('.hit', room).getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'pool';
+    el.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    while (water.childElementCount >= MAX_POOLS) water.firstElementChild.remove();
+    water.append(el);
+    setTimeout(() => el.remove(), life);
+    return { el, left: r.left, top: r.top };
+  }
+
+  function ring(host, x, y, size, delay, duration) {
+    const el = document.createElement('i');
+    el.className = 'ring';
+    el.style.cssText = `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px`;
+    host.append(el);
+    el.animate(
+      [{ transform: 'scale(.04)', opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0.85, offset: 0.55 }, { transform: 'scale(1)', opacity: 0 }],
+      { duration, delay, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'both' },
+    );
+  }
+
+  function drop(host, x, y, dx, dy, delay) {
+    const el = document.createElement('i');
+    el.className = 'drop';
+    el.style.cssText = `left:${x - 5}px;top:${y - 5}px`;
+    host.append(el);
+    el.animate([
+      { transform: 'translate(0, 0) scale(.2)', opacity: 1, easing: 'cubic-bezier(.2,.7,.5,1)' },
+      { transform: `translate(${dx * 0.55}px, ${dy - 46}px) scale(1)`, opacity: 1, offset: 0.5, easing: 'cubic-bezier(.5,0,.8,.4)' },
+      { transform: `translate(${dx}px, ${dy}px) scale(.7)`, opacity: 1, offset: 0.98 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0)`, opacity: 0 },
+    ], { duration: 460, delay, fill: 'both' });
+  }
+
+  function splash(room, clientX, clientY) {
+    if (calm.matches || zooming) return;
+    const p = pool(room, 1500);
+    const [x, y] = [clientX - p.left, clientY - p.top];
+    ring(p.el, x, y, 150, 0, 800);
+    ring(p.el, x, y, 240, 130, 950);
+    ring(p.el, x, y, 330, 260, 1100);
+    // 粒が跳ねて、落ちた先でも小さな波紋が広がる
+    [[-78, 18], [64, 30], [-30, 52], [92, -14]].forEach(([dx, dy], i) => {
+      const delay = i * 90;
+      drop(p.el, x, y, dx, dy, delay);
+      ring(p.el, x + dx, y + dy, 64, delay + 440, 600);
+    });
+  }
+
+  function ripple(room, clientX, clientY) {
+    if (calm.matches || zooming) return;
+    const p = pool(room, 750);
+    ring(p.el, clientX - p.left, clientY - p.top, 84, 0, 700);
   }
 
   $$('.room', plan).forEach((room) => {
     const hit = $('.hit', room).getBBox();
+    let last = [0, 0];
     const setOrigin = (x, y) => {
       room.style.setProperty('--x', `${x}px`);
       room.style.setProperty('--y', `${y}px`);
@@ -62,14 +102,23 @@
       if (event.pointerType === 'touch') return;
       const p = toPlanPoint(event);
       setOrigin(p.x, p.y);
-      confetti(p.x, p.y);
+      splash(room, event.clientX, event.clientY);
+      last = [event.clientX, event.clientY];
+    });
+    room.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch') return;
+      if (Math.hypot(event.clientX - last[0], event.clientY - last[1]) < STEP) return;
+      last = [event.clientX, event.clientY];
+      ripple(room, event.clientX, event.clientY);
     });
   });
 
   // クリックした部屋へカメラが寄っていく
   async function zoomInto(id) {
     const hit = $(`.room[data-room="${id}"] .hit`, plan);
+    water.replaceChildren();
     if (!hit || calm.matches) return;
+    zooming = true;
     const b = hit.getBBox();
     const vb = plan.viewBox.baseVal;
     const [cx, cy] = [b.x + b.width / 2, b.y + b.height / 2];
@@ -85,6 +134,7 @@
     ], { duration: 620, easing: 'cubic-bezier(.6,0,.3,1)' });
     // 裏のタブなどで演出が止まっても、部屋には必ず入れるようにする
     await Promise.race([zoom.finished, new Promise((r) => { setTimeout(r, 900); })]);
+    zooming = false;
   }
 
   /* ---------- 部屋 ---------- */
