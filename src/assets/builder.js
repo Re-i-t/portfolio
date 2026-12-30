@@ -2,6 +2,7 @@
 // 作ったものと写真は、このブラウザの中（IndexedDB）だけに保存する。どこにも送信しない
 (() => {
   const { PARTS, HEADER, FOOTER, THEME, STARTERS, SITE_CSS, siteRuntime, siteEffects, esc, ICONS, PALETTES, SWATCHES, MOTIONS, SPEEDS, FX } = window.__BUILDER__;
+  const { zip, download, database } = window.__KIT__;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const uid = () => Math.random().toString(36).slice(2, 9);
@@ -33,20 +34,7 @@
   document.head.append(siteStyle);
 
   /* ---------- 保存 ---------- */
-  const db = new Promise((resolve, reject) => {
-    const req = indexedDB.open('studio-builder', 1);
-    req.onupgradeneeded = () => { req.result.createObjectStore('docs'); req.result.createObjectStore('photos'); };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-  async function store(name, mode, run) {
-    const tx = (await db).transaction(name, mode);
-    const req = run(tx.objectStore(name));
-    return new Promise((resolve, reject) => {
-      tx.oncomplete = () => resolve(req?.result);
-      tx.onerror = tx.onabort = () => reject(tx.error);
-    });
-  }
+  const store = database('studio-builder', ['docs', 'photos']);
   let saveTimer = 0;
   function saveNow() {
     clearTimeout(saveTimer);
@@ -869,13 +857,6 @@ ${pageHtml(p, { exporting: p.id, src })}
 </html>
 `;
   }
-  function download(blob, name) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  }
   async function exportSite() {
     const used = usedPhotos();
     if (doc.kind === 'lp') {
@@ -894,47 +875,13 @@ ${pageHtml(p, { exporting: p.id, src })}
     download(zip(files), 'site.zip');
     toast(`${doc.pages.length}ページをZIPにまとめて書き出しました`);
   }
-  // 圧縮なしの ZIP を作る（外部のライブラリを使わないため）
-  function crc32(bytes) {
-    let c = ~0;
-    for (const b of bytes) { c ^= b; for (let k = 0; k < 8; k += 1) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); }
-    return ~c >>> 0;
-  }
-  function zip(files) {
-    const enc = new TextEncoder();
-    const parts = [];
-    const index = [];
-    let offset = 0;
-    const DATE = 0x21; // 1980-01-01（ZIP で表せる最初の日付）
-    files.forEach(([name, data]) => {
-      const n = enc.encode(name);
-      const common = new DataView(new ArrayBuffer(26));
-      [[0, 20], [2, 0x800], [4, 0], [6, 0], [8, DATE], [22, n.length], [24, 0]].forEach(([o, v]) => common.setUint16(o, v, true));
-      [[10, crc32(data)], [14, data.length], [18, data.length]].forEach(([o, v]) => common.setUint32(o, v, true));
-      const shared = new Uint8Array(common.buffer);
-      parts.push(new Uint8Array([0x50, 0x4b, 3, 4]), shared, n, data);
-      const tail = new DataView(new ArrayBuffer(14));
-      tail.setUint32(10, offset, true);
-      index.push(new Uint8Array([0x50, 0x4b, 1, 2, 20, 0]), shared, new Uint8Array(tail.buffer), n);
-      offset += 30 + n.length + data.length;
-    });
-    const size = index.reduce((s, x) => s + x.length, 0);
-    const end = new DataView(new ArrayBuffer(22));
-    end.setUint32(0, 0x06054b50, true);
-    end.setUint16(8, files.length, true);
-    end.setUint16(10, files.length, true);
-    end.setUint32(12, size, true);
-    end.setUint32(16, offset, true);
-    return new Blob([...parts, ...index, end.buffer], { type: 'application/zip' });
-  }
-
   /* ---------- 始める ---------- */
   async function openStart() {
     document.body.classList.remove('is-edit', 'is-preview');
     editor.hidden = true;
     $('[data-start]').hidden = false;
     const saved = await store('docs', 'readonly', (s) => s.getAllKeys()).catch(() => []);
-    $$('.ways').forEach((el) => {
+    $$('.ways[data-kind]').forEach((el) => {
       el.innerHTML = `${saved.includes(el.dataset.kind) ? '<button type="button" data-start="resume">前回の続きから</button>' : ''}<button type="button" data-start="ready">おすすめの構成で始める</button><button type="button" data-start="blank">まっさらから始める</button>`;
     });
   }

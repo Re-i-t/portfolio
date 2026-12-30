@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>用語集 | Studio</title>
+<style>body { visibility: hidden; background: #f4f6f8; }</style>
+<link rel="stylesheet" href="../../assets/builder.css">
+<link rel="stylesheet" href="../../assets/glossary.css">
+</head>
+<body>
+<div class="editor glossary" data-editor data-show="stage">
+  <header class="bar">
+    <a class="back" href="../../#/studio">← 作業部屋に戻る</a>
+    <h1>用語集</h1>
+    <input type="search" class="search" data-search placeholder="言葉や、やりたいことで探す（例：ふわっと、横に流れる）" aria-label="用語を探す">
+    <button type="button" class="solid" data-act="add">用語を足す</button>
+  </header>
+
+  <aside class="left" aria-label="分野"><nav data-nav></nav></aside>
+  <main class="stage" data-list aria-label="用語の一覧"></main>
+  <aside class="right" data-right aria-label="プロンプト"></aside>
+
+  <nav class="tabs" aria-label="表示の切り替え">
+    <button type="button" data-pane="left" aria-pressed="false">分野</button><button type="button" data-pane="stage" aria-pressed="true">用語</button><button type="button" data-pane="right" aria-pressed="false">プロンプト<span data-count></span></button>
+  </nav>
+</div>
+
+<dialog class="sheet" data-dialog aria-labelledby="dlg-title">
+  <form data-form>
+    <h2 id="dlg-title">用語を足す</h2>
+    <label class="field"><span>言葉（必須）</span><input type="text" name="name" required maxlength="60"></label>
+    <label class="field"><span>英語・別の呼び方</span><input type="text" name="en" maxlength="80"></label>
+    <label class="field"><span>説明（必須。プロンプトにもこの文が入ります）</span><textarea name="desc" rows="3" required maxlength="300"></textarea></label>
+    <label class="field"><span>分野（選ぶか、新しい名前を入力）</span><input type="text" name="cat" list="cat-names" required maxlength="30"></label>
+    <datalist id="cat-names"></datalist>
+    <div class="row"><button type="submit" class="go">保存する</button><button type="button" class="small" data-act="cancel">やめる</button><button type="button" class="small" data-act="remove" hidden>この用語を削除</button></div>
+  </form>
+</dialog>
+
+<input type="file" accept="application/json,.json" hidden data-file>
+<div class="toast" data-toast role="status"></div>
+<script src="../../assets/tool-kit.js"></script>
+<script src="../../assets/glossary-data.js"></script>
+<script src="../../assets/glossary.js"></script>
+</body>
+</html>

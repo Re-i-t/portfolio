@@ -9,7 +9,10 @@
 
 - `src/index.html` = 間取り図と、部屋の中身の文章（`home-content` の JSON）。文章の差し替えはこの JSON だけでよい
 - `src/assets/rooms.js` = 部屋の SVG イラスト、`home.js` = 動き、`home.css` = 見た目（`style.css` は隠しページとビューア用で、トップでは使わない）
-- `src/tools/builder/` = Studio のモニターから開くサイト制作ツール。部品の定義は `assets/builder-parts.js` と `builder-more.js`（`PARTS` に足すと一覧・設定欄・書き出しに反映。配色セットと動きは `builder-more.js`）、編集画面は `builder.js` / `builder.css`
+- Studio のツール（モニター＝クリエイティブ制作ツール、本棚＝用語集）は `src/tools/` にある。画面の骨組みと配色は `assets/builder.css`、保存・ZIP は `assets/tool-kit.js` を共有する
+  - `builder/` = 入口とサイト制作。部品は `builder-parts.js` と `builder-more.js`（`PARTS` に足すと一覧・設定欄・書き出しに反映。配色セットと動きは `builder-more.js`）、編集画面は `builder.js`
+  - `banner/` = バナー制作。サイズ・ひな形・部品は `banner-data.js`、編集画面は `banner.js`（表示と書き出しは同じ `paint()`）
+  - `glossary/` = 用語集とプロンプト作成。用語と作業の型は `glossary-data.js`（1行1語）、画面は `glossary.js`
 - `assets/` の JS / CSS は暗号化されない。名前・経歴・連絡先などは必ず `index.html` 側に書く
 
 ## 競馬予想ページへの記録を頼まれたら

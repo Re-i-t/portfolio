@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>バナー制作 | クリエイティブ制作ツール</title>
+<style>body { visibility: hidden; background: #f4f6f8; }</style>
+<link rel="stylesheet" href="../../assets/builder.css">
+<link rel="stylesheet" href="../../assets/banner.css">
+</head>
+<body>
+
+<!-- 1. どこに載せるか -->
+<main class="start media" data-start>
+  <a class="back" href="../builder/">← 作るものを選び直す</a>
+  <h1>どこに載せるバナーですか？</h1>
+  <div class="media-list">
+    <section data-recent hidden><h2>前に作ったもの</h2><div class="recent" data-recent-list></div></section>
+    <div data-media></div>
+    <section><h2>サイズを自分で決める</h2>
+      <form class="custom" data-custom><label>幅<input type="number" name="w" min="50" max="4000" value="1200" required></label><span>×</span><label>高さ<input type="number" name="h" min="50" max="4000" value="630" required></label><button type="submit">このサイズで作る</button></form>
+    </section>
+  </div>
+</main>
+
+<!-- 2. 作る -->
+<div class="editor banner" data-editor data-show="stage" hidden>
+  <header class="bar">
+    <button type="button" class="back" data-act="home">← 最初に戻る</button>
+    <div class="pages" data-boards role="group" aria-label="サイズ"></div>
+    <div class="tools">
+      <button type="button" class="icon" data-act="undo" aria-label="元に戻す" title="元に戻す">↶</button>
+      <button type="button" class="icon" data-act="redo" aria-label="やり直す" title="やり直す">↷</button>
+      <button type="button" class="solid" data-act="export">書き出す</button>
+    </div>
+  </header>
+
+  <aside class="left" aria-label="素材">
+    <div class="switch" role="group" aria-label="左の欄の表示"><button type="button" data-side="tpl">ひな形</button><button type="button" data-side="parts">部品</button><button type="button" data-side="layers">重なり</button></div>
+    <div data-left></div>
+  </aside>
+
+  <main class="stage" data-stage aria-label="バナー">
+    <div class="board" data-board><canvas data-canvas></canvas><div class="over" data-over></div></div>
+    <p class="size" data-size></p>
+  </main>
+
+  <aside class="right" data-right aria-label="設定"></aside>
+
+  <nav class="tabs" aria-label="表示の切り替え">
+    <button type="button" data-pane="left" aria-pressed="false">素材</button><button type="button" data-pane="stage" aria-pressed="true">バナー</button><button type="button" data-pane="right" aria-pressed="false">設定</button>
+  </nav>
+</div>
+
+<dialog class="sheet wide" data-sizes aria-label="サイズを足す"><h2>同じ内容で、別のサイズも作る</h2><p>文字と写真を引き継いで、そのサイズに合う配置に組み直します。</p><div data-sizes-list></div><div class="row"><button type="button" data-act="close">閉じる</button></div></dialog>
+
+<dialog class="sheet" data-export aria-label="書き出す"><form method="dialog" data-export-form>
+  <h2>画像に書き出す</h2>
+  <fieldset><legend>書き出すサイズ</legend><label class="check"><input type="radio" name="what" value="one" checked>いま開いているサイズだけ</label><label class="check"><input type="radio" name="what" value="all">すべてのサイズをZIPにまとめる</label></fieldset>
+  <fieldset><legend>画像の形式</legend><label class="check"><input type="radio" name="type" value="png" checked>PNG（文字やイラストがくっきり）</label><label class="check"><input type="radio" name="type" value="jpeg">JPEG（写真向き、容量が軽い）</label></fieldset>
+  <p data-export-note></p>
+  <div class="row"><button type="submit" class="go" value="ok">書き出す</button><button type="submit" value="">やめる</button></div>
+</form></dialog>
+
+<input type="file" accept="image/*" multiple hidden data-file>
+<div class="toast" data-toast role="status"></div>
+<script src="../../assets/tool-kit.js"></script>
+<script src="../../assets/builder-parts.js"></script>
+<script src="../../assets/builder-more.js"></script>
+<script src="../../assets/banner-data.js"></script>
+<script src="../../assets/banner.js"></script>
+</body>
+</html>
