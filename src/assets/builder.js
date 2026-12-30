@@ -1,8 +1,9 @@
-// サイト制作ツールの編集画面。部品の定義は builder-parts.js
+// サイト制作の編集画面。部品の定義は builder-parts.js、テイストは tastes.js
 // 作ったものと写真は、このブラウザの中（IndexedDB）だけに保存する。どこにも送信しない
 (() => {
   const { PARTS, HEADER, FOOTER, THEME, STARTERS, SITE_CSS, siteRuntime, siteEffects, esc, ICONS, PALETTES, SWATCHES, MOTIONS, SPEEDS, FX } = window.__BUILDER__;
   const { zip, download, database } = window.__KIT__;
+  const { BASE, TASTES, GROUPS, FONTS, fontHref, useFonts, fontCss, tasteCss, siteFilters, filterSvg, find: tasteOf } = window.__TASTE__;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const uid = () => Math.random().toString(36).slice(2, 9);
@@ -32,6 +33,20 @@
   const siteStyle = document.createElement('style');
   siteStyle.textContent = SITE_CSS;
   document.head.append(siteStyle);
+  const tasteStyle = document.createElement('style'); // いま選んでいるテイストと書体
+  document.head.append(tasteStyle);
+  const filters = document.createElement('div');
+  filters.innerHTML = filterSvg();
+  document.body.append(filters);
+
+  // 書体と角の丸みの選択肢を、テイストで使うものまで広げる
+  const fontNames = Object.entries({ ...BASE, ...FONTS }).map(([k, [n]]) => [k, n]);
+  THEME.find((f) => f.key === 'font').options = fontNames;
+  THEME.splice(1, 0, { type: 'select', key: 'head', label: '見出しの文字', options: [['', '本文と同じ'], ...fontNames] });
+  THEME.find((f) => f.key === 'radius').options.push(['32', 'とても大きく']);
+  const TASTE_FIELDS = [['tasteBg', '背景に模様を出す'], ['tastePhoto', '写真にも効果をかける'], ['tasteMove', '光る・ゆれる動きをつける']].map(([key, label]) => ({ type: 'toggle', key, label }));
+  const TASTE_ON = { tasteBg: true, tastePhoto: true, tasteMove: true };
+  const LOOK = ['accent', 'sub', 'bg', 'fg', 'font', 'head', 'radius', 'motion', 'hover']; // テイストが決める項目
 
   /* ---------- 保存 ---------- */
   const store = database('studio-builder', ['docs', 'photos']);
@@ -86,7 +101,7 @@
     const withLook = (props) => ({ ...props, look: props.look ?? {} });
     return {
       ...saved,
-      theme: { ...colorsOf(PALETTES[0]), motion: 'none', hover: 'none', photo: 'none', ...old, ...theme },
+      theme: { ...colorsOf(PALETTES[0]), motion: 'none', hover: 'none', photo: 'none', head: '', taste: '', ...TASTE_ON, ...old, ...theme },
       header: withLook(saved.header),
       footer: withLook(saved.footer),
       pages: saved.pages.map((p) => ({ ...p, blocks: p.blocks.filter((b) => PARTS[b.type]).map((b) => ({ ...b, props: withLook(b.props) })) })),
@@ -103,7 +118,7 @@
     pages.flatMap((p) => p.blocks).forEach((b) => { if (b.props.to === '#') b.props.to = goal; });
     return {
       kind, pages,
-      theme: { ...colorsOf(PALETTES[0]), font: 'gothic', radius: '8', motion: 'up', hover: 'lift', photo: 'zoom' },
+      theme: { ...colorsOf(PALETTES[0]), font: 'gothic', head: '', radius: '8', motion: 'up', hover: 'lift', photo: 'zoom', taste: '', ...TASTE_ON },
       header: { name: 'サイト名', logo: '', menu: menu.filter((m) => m.to !== goal), button: blank ? '' : 'お問い合わせ', to: goal, layout: 'side', sticky: true, look: {} },
       footer: { name: 'サイト名', note: '住所や連絡先が入ります', menu: clone(menu), copy: '© サイト名', tone: 'dark', look: {} },
     };
@@ -186,9 +201,14 @@
   }
   // その色の上に置く文字の色（白を優先し、読みにくいときは黒）
   const onColor = (hex) => (contrast(hex, '#ffffff') >= 3.4 ? '#ffffff' : '#141414');
-  const siteClass = () => `site font-${doc.theme.font} hv-${doc.theme.hover} ph-${doc.theme.photo}`;
-  const siteVars = () => {
+  const siteClass = () => {
     const t = doc.theme;
+    const taste = t.taste ? `taste ${t.tasteBg ? 't-bg' : ''} ${t.tastePhoto ? 't-photo' : ''} ${t.tasteMove ? 't-move' : ''}` : '';
+    return `site font-${t.font} ${t.head ? `head-${t.head}` : ''} hv-${t.hover} ph-${t.photo} ${taste}`;
+  };
+  const siteFonts = () => [doc.theme.font, doc.theme.head].filter(Boolean);
+  const lookCss = () => `${fontCss(siteFonts())}\n${tasteCss(doc.theme.taste, colorsOf(doc.theme))}`;
+  const siteVars = (t = doc.theme) => {
     return `--accent:${t.accent};--on:${onColor(t.accent)};--sub:${t.sub};--onsub:${onColor(t.sub)};--bg:${t.bg};--fg:${t.fg};--r:${t.radius}px`;
   };
   // 部品ごとの色の指定。何も指定していなければ全体の配色に従う
@@ -235,6 +255,9 @@
   }
   function renderPage() {
     const nows = new Map($$(KEEP, frame).map((el) => [el.closest('.sec').id, el.dataset.now]));
+    const css = lookCss();
+    if (tasteStyle.textContent !== css) tasteStyle.textContent = css;
+    useFonts(siteFonts());
     frame.className = `frame ${siteClass()}`;
     frame.style.cssText = siteVars();
     frame.innerHTML = pageHtml(page(), { edit: !preview });
@@ -388,7 +411,35 @@
     return `${f('motion', '現れる動き', [['', `全体に合わせる（${name}）`], ...MOTIONS])}${f('speed', '動きの速さ', [['s', SPEEDS[0][1]], ['', SPEEDS[1][1]], ['l', SPEEDS[2][1]]])}
       <button type="button" class="small" data-play>動きを見る</button><h3>背景の動き・模様</h3>${f('fx', '背景', FX)}`;
   }
+  // テイストの見本。サイトと同じ CSS で、小さなページとして描く
+  let sampleStyle = null;
+  function tastePanel() {
+    const { theme } = doc;
+    if (!sampleStyle) {
+      sampleStyle = document.createElement('style');
+      sampleStyle.textContent = `${fontCss(TASTES.flatMap((t) => [t.font, t.head]))}\n${TASTES.map((t) => tasteCss(t.id, t.colors, `.site.tv-${t.id}`, false)).join('')}`;
+      document.head.append(sampleStyle);
+    }
+    useFonts(TASTES.map((t) => t.head || t.font));
+    const card = (t) => `<button type="button" data-taste="${t.id}" aria-pressed="${theme.taste === t.id}" title="${esc(t.hint)}"><span class="tv" aria-hidden="true"><span class="site tv-${t.id} t-bg font-${t.font} ${t.head ? `head-${t.head}` : ''}" style="${siteVars({ ...t.colors, radius: t.radius })}"><span class="s-head"><h2>みほん</h2></span><span class="btn">みる</span></span></span>${esc(t.name)}</button>`;
+    const now = tasteOf(theme.taste);
+    return `<p class="help">選ぶと、色・書体・質感・動きがまとめて変わります。文章と写真はそのままです。</p>
+      <div class="taste-now"><b>${now ? esc(now.name) : 'テイストなし'}</b>${now ? `<p>${esc(now.hint)}</p>${TASTE_FIELDS.map((f) => fieldHtml(f, theme)).join('')}<p>色は「色」、書体は「基本」の欄で、このあと変えられます。</p><button type="button" class="small" data-taste="">テイストを外す</button>` : ''}</div>
+      ${GROUPS.map((g) => `<h3>${esc(g)}</h3><div class="tastes">${TASTES.filter((t) => t.group === g).map(card).join('')}</div>`).join('')}`;
+  }
+  function applyTaste(id) {
+    const { theme } = doc;
+    const t = tasteOf(id);
+    if (t) {
+      if (!theme.taste) theme.before = Object.fromEntries(LOOK.map((k) => [k, theme[k]])); // 外したときに戻せるように
+      Object.assign(theme, t.colors, { taste: id, font: t.font, head: t.head, radius: t.radius, motion: t.motion, hover: t.hover });
+    } else {
+      Object.assign(theme, theme.before ?? {}, { taste: '' });
+      delete theme.before;
+    }
+  }
   function themePanel() {
+    if (panel === 'taste') return tastePanel();
     const p = page();
     const { theme } = doc;
     const same = (x) => ['accent', 'sub', 'bg', 'fg'].every((k) => x[k] === theme[k]);
@@ -398,11 +449,11 @@
         <h3>1色ずつ決める</h3>${colorHtml('accent', 'メイン', theme.accent)}${colorHtml('sub', 'サブ', theme.sub)}${colorHtml('bg', '背景', theme.bg)}${colorHtml('fg', '文字', theme.fg)}${warnHtml()}`;
     }
     if (panel === 'motion') return `${part('motion')}<button type="button" class="small" data-play>動きを見る</button><h3>触れたときの反応</h3>${part('hover', 'photo')}<p class="help">触れたときの反応は、ページの上でそのまま試せます。</p>`;
-    return `${part('font', 'radius')}${doc.kind === 'site' ? `<h3>いま開いているページ</h3><label class="field"><span>ページの名前</span><input type="text" data-pagename value="${esc(p.name)}"></label>${doc.pages.length > 1 ? '<button type="button" class="small" data-act="delpage">このページを削除</button>' : ''}` : ''}`;
+    return `${part('font', 'head', 'radius')}${doc.kind === 'site' ? `<h3>いま開いているページ</h3><label class="field"><span>ページの名前</span><input type="text" data-pagename value="${esc(p.name)}"></label>${doc.pages.length > 1 ? '<button type="button" class="small" data-act="delpage">このページを削除</button>' : ''}` : ''}`;
   }
   function renderSettings() {
     const t = sel ? target() : null;
-    const tabs = [['content', t ? '内容' : '基本'], ['color', '色'], ...(!t || t.block ? [['motion', '動き']] : [])];
+    const tabs = [...(t ? [] : [['taste', 'テイスト']]), ['content', t ? '内容' : '基本'], ['color', '色'], ...(!t || t.block ? [['motion', '動き']] : [])];
     if (!tabs.some(([k]) => k === panel)) panel = 'content';
     const body = !t ? themePanel()
       : panel === 'color' ? colorPanel(t)
@@ -729,6 +780,7 @@
     if (d.play !== undefined) { playMotion(sel); return; }
     if (d.color) set(settingsRoot(), d.at, d.color);
     else if (d.icon) set(settingsRoot(), d.at, d.icon);
+    else if (d.taste !== undefined) applyTaste(d.taste);
     else if (d.palette) Object.assign(doc.theme, colorsOf(PALETTES[d.palette]));
     else if (d.tone) { const t = target().props; t.tone = d.tone; t.look.bg = ''; t.look.fg = ''; }
     else if (d.clear) set(settingsRoot(), d.clear, '');
@@ -846,10 +898,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<style>html{scroll-behavior:smooth}body{margin:0}${SITE_CSS}</style>
+${fontHref(siteFonts()) ? `<link rel="stylesheet" href="${esc(fontHref(siteFonts()))}">\n` : ''}<style>html{scroll-behavior:smooth}body{margin:0}${SITE_CSS}${lookCss()}</style>
 </head>
 <body>
-<div class="${siteClass()}" style="${siteVars()}">
+${filterSvg(siteFilters(doc.theme.taste))}<div class="${siteClass()}" style="${siteVars()}">
 ${pageHtml(p, { exporting: p.id, src })}
 </div>
 <script>(${siteRuntime.toString()})(document, true);(${siteEffects.toString()})(document, true);</script>
@@ -896,7 +948,7 @@ ${pageHtml(p, { exporting: p.id, src })}
       }));
       doc = upgrade(saved);
     } else doc = createDoc(kind, way === 'blank');
-    panel = 'content';
+    panel = way === 'resume' ? 'content' : 'taste';
     pageId = doc.pages[0].id;
     sel = '';
     past = [];

@@ -12,6 +12,7 @@
 - Studio のツール（モニター＝クリエイティブ制作ツール、本棚＝用語集）は `src/tools/` にある。画面の骨組みと配色は `assets/builder.css`、保存・ZIP は `assets/tool-kit.js` を共有する
   - `builder/` = 入口とサイト制作。部品は `builder-parts.js` と `builder-more.js`（`PARTS` に足すと一覧・設定欄・書き出しに反映。配色セットと動きは `builder-more.js`）、編集画面は `builder.js`
   - `banner/` = バナー制作。サイズ・ひな形・部品は `banner-data.js`、編集画面は `banner.js`（表示と書き出しは同じ `paint()`）
+  - テイスト（色・書体・質感・動きのセット）は `tastes.js` に1つずつ `add()` で足すと両ツールに出る。サイト用は CSS、バナー用は `cv` の指定で、`cv` を描く処理は `banner-taste.js`
   - `glossary/` = 用語集とプロンプト作成。用語と作業の型は `glossary-data.js`（1行1語）、画面は `glossary.js`
 - `assets/` の JS / CSS は暗号化されない。名前・経歴・連絡先などは必ず `index.html` 側に書く
 

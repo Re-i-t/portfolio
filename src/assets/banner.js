@@ -1,10 +1,12 @@
-// バナー制作の画面。サイズ・ひな形・部品の定義は banner-data.js
+// バナー制作の画面。サイズ・ひな形・部品の定義は banner-data.js、テイストは tastes.js と banner-taste.js
 // 編集中の表示と書き出す画像は、同じ paint() で描く（見たままの画像になる）
 // 作ったものと写真は、このブラウザの中（IndexedDB）だけに保存する。どこにも送信しない
 (() => {
-  const { MEDIA, FONTS, BOXES, WORDS, TEMPLATES, PARTS } = window.__BANNER__;
+  const { MEDIA, FONTS: OWN_FONTS, BOXES, WORDS, TEMPLATES, PARTS } = window.__BANNER__;
   const { PALETTES, SWATCHES, ICONS, esc } = window.__BUILDER__;
   const { zip, download, database } = window.__KIT__;
+  const { TASTES, GROUPS, FONTS: WEB_FONTS, useFonts, find: tasteOf } = window.__TASTE__;
+  const FONTS = { ...OWN_FONTS, ...Object.fromEntries(Object.entries(WEB_FONTS).map(([k, [name, family, , one]]) => [k, [name, family, one]])) };
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const uid = () => Math.random().toString(36).slice(2, 9);
@@ -70,10 +72,25 @@
   const has = (c) => c && c !== 'none';
 
   /* ---------- 文字の組み立て ---------- */
-  const fontOf = (it, size = it.size) => `${it.black ? 900 : it.bold ? 700 : 400} ${size}px ${(FONTS[it.font] ?? FONTS.gothic)[1]}`;
+  // 書体を決めていない文字は、テイストの書体で描く
+  const taste = () => tasteOf(doc?.taste);
+  const cvOf = () => taste()?.cv ?? {};
+  const isTitle = (it) => it.role === 'title' || it.role === 'badge';
+  function fontKey(it) {
+    if (FONTS[it.font]) return it.font;
+    const t = taste();
+    return t ? (['title', 'badge', 'label', 'cta'].includes(it.role) && t.head) || t.font : 'gothic';
+  }
+  function fontOf(it, size = it.size) {
+    const f = FONTS[fontKey(it)];
+    const { light, black } = cvOf();
+    const w = f[2] ? 400 : isTitle(it) && light ? 400 : it.black || (isTitle(it) && black) ? 900 : it.bold ? 700 : 400;
+    return `${w} ${size}px ${f[1]}`;
+  }
+  const lsOf = (it) => it.ls ?? (it.role === 'title' ? cvOf().track : 0) ?? 0;
   function widthOf(it, str, size) {
     pen.font = fontOf(it, size);
-    return pen.measureText(str).width + (it.ls ? [...str].length * size * it.ls / 100 : 0);
+    return pen.measureText(str).width + [...str].length * size * lsOf(it) / 100;
   }
   // 日本語は1文字ずつ、英単語はまとまりのまま折り返す
   function wrap(it, max, size) {
@@ -106,7 +123,7 @@
     const [px, py] = padOf(it);
     const lh = it.lh ?? 1.5;
     if (it.vertical) {
-      const step = size * (1 + (it.ls ?? 0) / 100);
+      const step = size * (1 + lsOf(it) / 100);
       const per = Math.max(1, Math.floor((it.h - py * 2) / step + .01));
       const lines = String(it.text).split('\n').flatMap((r) => { const c = [...r]; const out = []; for (let i = 0; i < Math.max(1, c.length); i += per) out.push(c.slice(i, i + per).join('')); return out; });
       return { lines, w: lines.length * size * lh, h: Math.max(...lines.map((l) => [...l].length)) * step, lh, step, broke: false, px, py };
@@ -143,6 +160,7 @@
   }
 
   /* ---------- 描く ---------- */
+  const TASTE = window.__BANNER_TASTE__({ color, onColor, boxPath });
   function boxPath(c, kind, w, h, r = 0) {
     c.beginPath();
     if (kind === 'circle') c.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, 7);
@@ -170,16 +188,19 @@
   function drawText(c, it) {
     const l = layout(it);
     const s = it.size;
-    c.font = fontOf(it);
-    c.fillStyle = color(it.color);
-    c.textBaseline = 'middle';
-    c.lineJoin = 'round';
+    const ls = lsOf(it);
+    const boxed = has(it.box);
+    const cv = cvOf();
+    const ready = (o) => { o.font = fontOf(it); o.textBaseline = 'middle'; o.lineJoin = 'round'; };
+    ready(c);
+    c.fillStyle = boxed && cv.boxText && it.tpl && has(it.boxFill) ? { w: '#ffffff', k: '#141414' }[cv.boxText] : color(it.color);
     const put = (str, x, y) => {
       c.strokeStyle = color(it.line);
       c.lineWidth = s * (it.lw ?? 10) / 100 * 2;
       c.strokeText(str, x, y);
     };
-    const run = (paint) => {
+    const run = (paint, c2 = c) => {
+      const c = c2;
       if (it.vertical) {
         const x0 = it.w / 2 + l.w / 2 - s * l.lh / 2;
         const top = l.py + Math.max(0, has(it.box) ? (bodyH(it) - l.py * 2 - l.h) / 2 : 0);
@@ -202,16 +223,44 @@
         const x = align === 'left' ? l.px : align === 'right' ? it.w - l.px - w : (it.w - w) / 2;
         const y = y0 + (i + .5) * s * l.lh;
         c.textAlign = 'left';
-        if (!it.ls) { paint(line, x, y); return; }
-        let cx = x + s * it.ls / 200;
-        [...line].forEach((ch) => { paint(ch, cx, y); cx += c.measureText(ch).width + s * it.ls / 100; });
+        if (!ls) { paint(line, x, y); return; }
+        let cx = x + s * ls / 200;
+        [...line].forEach((ch) => { paint(ch, cx, y); cx += c.measureText(ch).width + s * ls / 100; });
       });
     };
+    // テイストの質感は、下じきのない文字につける。小さな文字は読みやすさを優先して控えめに
+    const big = it.role ? isTitle(it) : s > Math.min(c.board, it.w * 3) * .07;
+    const layers = boxed ? null : big ? cv.t : cv.s;
+    if (layers) {
+      if (cv.tilt && big && it.tpl) { c.translate(it.w / 2, it.h / 2); c.rotate(cv.tilt * Math.PI / 180); c.translate(-it.w / 2, -it.h / 2); }
+      const rowsAt = it.vertical ? [] : l.lines.map((line, i) => { const w = widthOf(it, line, s); const align = it.align ?? 'left'; return [align === 'left' ? l.px : align === 'right' ? it.w - l.px - w : (it.w - w) / 2, (i + .5) * s * l.lh, w]; });
+      const at = (o, dx, dy, paint) => { o.save(); o.translate(dx, dy); ready(o); run(paint, o); o.restore(); };
+      TASTE.mark(c, {
+        w: it.w, h: it.h, rows: it.vertical ? 1 : l.lines.length, rowsAt,
+        fill: (o, style, dx, dy) => at(o, dx, dy, (str, x, y) => { o.fillStyle = style; o.fillText(str, x, y); }),
+        line: (o, style, w, dx, dy) => at(o, dx, dy, (str, x, y) => { o.strokeStyle = style; o.lineWidth = w; o.strokeText(str, x, y); }),
+        inset: (o) => o.beginPath(),
+      }, has(it.line) ? [['line', color(it.line), (it.lw ?? 10) / 100], ...layers] : layers, { u: s, zoom: c.zoom ?? 1, token: it.color });
+      return;
+    }
     // ふちを先に全部描いてから塗る（となりの文字にふちが重ならないように）
     if (has(it.line)) run(put);
     if (it.shadow && !has(it.box)) { c.shadowColor = 'rgb(0 0 0 / .45)'; c.shadowBlur = s * .22 * (c.zoom ?? 1); c.shadowOffsetY = s * .05 * (c.zoom ?? 1); }
     run((str, x, y) => c.fillText(str, x, y));
     c.shadowColor = 'transparent';
+  }
+  // テイストの質感で、形を塗る。うまく使えないときは false を返す
+  function tasteBox(c, it, kind, r, fill, zoom) {
+    const { b, shape } = cvOf();
+    if (!b || !has(fill)) return false;
+    const form = (o, seed = 1) => TASTE.shape(o, shape, kind, it.w, it.h, r, seed);
+    TASTE.mark(c, {
+      w: it.w, h: it.h,
+      fill: (o, style, dx, dy) => { o.save(); o.translate(dx, dy); form(o); o.fillStyle = style; o.fill(); o.restore(); },
+      line: (o, style, w, dx, dy, seed) => { o.save(); o.translate(dx, dy); form(o, seed); o.strokeStyle = style; o.lineWidth = w; o.lineJoin = 'round'; o.stroke(); o.restore(); },
+      inset: (o, d) => { o.save(); o.translate(d, d); TASTE.shape(o, shape, kind, Math.max(1, it.w - d * 2), Math.max(1, it.h - d * 2), r); o.restore(); },
+    }, b, { u: Math.min(it.w, it.h, c.board * .22), zoom, token: fill, box: true });
+    return true;
   }
   function paintItem(c, it, zoom, edit) {
     c.save();
@@ -221,8 +270,10 @@
     c.globalAlpha = (it.op ?? 100) / 100;
     const drop = () => { if (it.shadow) { const u = Math.min(it.w, it.h); c.shadowColor = 'rgb(0 0 0 / .3)'; c.shadowBlur = u * .1 * zoom; c.shadowOffsetY = u * .03 * zoom; } };
     if (it.type === 'shape') {
+      const whole = it.w >= c.wide * .98 && it.h >= c.board * .9;
+      const done = !it.fade && !whole && Math.min(it.w, it.h) > c.board * .03 && tasteBox(c, it, it.shape, it.r, it.fill, zoom);
       boxPath(c, it.shape, it.w, it.h, it.r);
-      if (has(it.fill)) {
+      if (has(it.fill) && !done) {
         const f = color(it.fill);
         if (it.fade) {
           const [x0, y0, x1, y1] = { down: [0, 0, 0, it.h], up: [0, it.h, 0, 0], left: [it.w, 0, 0, 0], right: [0, 0, it.w, 0] }[it.fade];
@@ -239,6 +290,9 @@
       const p = photos.get(it.src);
       boxPath(c, it.mask ?? 'rect', it.w, it.h, it.r);
       if (it.shadow) { drop(); c.fillStyle = '#fff'; c.fill(); c.shadowColor = 'transparent'; }
+      const { frame, img: look, shape: form } = cvOf();
+      const whole = it.w >= c.wide * .98 || it.h >= c.high * .98;
+      if (!whole && ['rough', 'blob', 'cut', 'chip', 'leaf', 'skew', 'pixel'].includes(form)) TASTE.shape(c, form === 'pixel' ? 'square' : form, it.mask ?? 'rect', it.w, it.h, it.r, 3);
       c.save();
       c.clip();
       if (p?.img) {
@@ -247,6 +301,9 @@
         c.filter = [it.bright && it.bright !== 100 ? `brightness(${it.bright}%)` : '', it.mono ? 'grayscale(1)' : '', it.blur ? `blur(${it.blur * zoom * Math.min(it.w, it.h) / 1000}px)` : ''].filter(Boolean).join(' ') || 'none';
         c.drawImage(p.img, (it.w - iw * k) * (it.fx ?? 50) / 100, (it.h - ih * k) * (it.fy ?? 50) / 100, iw * k, ih * k);
         c.filter = 'none';
+        if (look && doc.tastePhoto !== false) {
+          TASTE.photo(c, look, it.w, it.h, (o) => o.drawImage(p.img, (it.w - iw * k) * (it.fx ?? 50) / 100, (it.h - ih * k) * (it.fy ?? 50) / 100, iw * k, ih * k), zoom);
+        }
       } else {
         // 写真がまだない枠：配色になじむ仮の絵
         const g = c.createLinearGradient(0, 0, it.w, it.h);
@@ -264,6 +321,7 @@
         }
       }
       c.restore();
+      if (!whole && !has(it.line) && (frame || ['frame', 'handframe'].includes(look))) { c.strokeStyle = { k: '#141414', w: '#ffffff' }[frame?.c] ?? (look === 'handframe' ? color('sub') : '#ffffff'); c.lineWidth = c.board * (frame?.w ?? .022); c.stroke(); }
       if (has(it.line)) { c.strokeStyle = color(it.line); c.lineWidth = it.lw ?? 4; c.stroke(); }
     } else if (it.type === 'icon') {
       c.scale(it.w / 24, it.h / 24);
@@ -272,7 +330,8 @@
     } else {
       if (has(it.box)) {
         boxPath(c, it.box, it.w, it.h, 4);
-        if (has(it.boxFill)) { drop(); c.fillStyle = color(it.boxFill); c.fill(); c.shadowColor = 'transparent'; }
+        if (tasteBox(c, it, it.box, 4, it.boxFill, zoom)) boxPath(c, it.box, it.w, it.h, 4);
+        else if (has(it.boxFill)) { drop(); c.fillStyle = color(it.boxFill); c.fill(); c.shadowColor = 'transparent'; }
         if (has(it.boxLine)) { c.strokeStyle = color(it.boxLine); c.lineWidth = Math.max(1, it.size * .05); c.stroke(); }
       }
       c.zoom = zoom;
@@ -296,13 +355,19 @@
     }
     return iconCache.get(key);
   }
-  function paint(cv, b, zoom, { edit = false, skip = () => false } = {}) {
+  // plain：部品の見本のように、背景の飾りがいらないとき
+  function paint(cv, b, zoom, { edit = false, skip = () => false, plain = false } = {}) {
     cv.width = Math.max(1, Math.round(b.w * zoom));
     cv.height = Math.max(1, Math.round(b.h * zoom));
     const c = cv.getContext('2d');
     c.setTransform(cv.width / b.w, 0, 0, cv.height / b.h, 0, 0);
     c.fillStyle = color(b.bg);
     c.fillRect(0, 0, b.w, b.h);
+    [c.board, c.wide, c.high] = [Math.min(b.w, b.h), b.w, b.h];
+    const look = plain ? {} : cvOf();
+    const zoomed = cv.width / b.w;
+    const decorate = doc.tasteDeco !== false;
+    if (decorate) TASTE.run(c, b, look.paper, zoomed);
     const tint = onColor(color(b.bg)) === '#ffffff' ? 'rgb(255 255 255 / .13)' : 'rgb(0 0 0 / .08)';
     const u = Math.min(b.w, b.h);
     c.fillStyle = tint;
@@ -321,7 +386,14 @@
       for (let x = g; x < b.w; x += g) c.fillRect(x, 0, t, b.h);
       for (let y = g; y < b.h; y += g) c.fillRect(0, y, b.w, t);
     }
-    b.items.forEach((it) => { if (!skip(it)) paintItem(c, it, cv.width / b.w, edit); });
+    // 飾りは写真の上、文字の下に入れる
+    const first = b.items.findIndex((i) => i.type === 'text');
+    const covered = b.items.some((i) => i.type === 'image' && i.w >= b.w * .98 && i.h >= b.h * .98);
+    c.under = covered;
+    const deco = () => { if (decorate) TASTE.run(c, b, look.deco, zoomed, 20); };
+    b.items.forEach((it, n) => { if (n === first) deco(); if (!skip(it)) paintItem(c, it, zoomed, edit); });
+    if (first < 0) deco();
+    if (decorate) TASTE.cover(c, b, look.over, zoomed);
     return cv;
   }
 
@@ -333,6 +405,7 @@
   }
   const minText = (b) => b.w / (presetOf(b).view || 390) * 10; // これより小さいと読みにくい
   const KEEP = ['font', 'color', 'bold', 'black', 'ls', 'line', 'lw', 'shadow', 'box', 'boxFill', 'boxLine', 'fx', 'fy', 'zoom', 'bright', 'mono', 'blur', 'op']; // 別サイズへ引き継ぐ見た目
+  const TPL_LOOK = ['font', 'line', 'lw', 'black'];
   // from：文字と写真の引き継ぎ元。keepLook：色や書体も引き継ぐ（別サイズを作るとき）
   function applyTemplate(b, tplId, from, keepLook = false) {
     const tpl = TEMPLATES.find((t) => t.id === tplId) ?? TEMPLATES[0];
@@ -354,6 +427,7 @@
       const o = { id: uid(), tpl: true, ...it, x: x * b.w, y: y * b.h, w: w * b.w, h: h * b.h };
       if (square) { const m = Math.min(o.w, o.h); o.x += (o.w - m) / 2; o.y += (o.h - m) / 2; o.w = m; o.h = m; }
       const prev = it.role && old(it.role);
+      if (doc.taste) TPL_LOOK.forEach((k) => { delete o[k]; }); // 書体やふちは、テイストにまかせる
       if (keepLook && prev) KEEP.forEach((k) => { if (prev[k] !== undefined) o[k] = prev[k]; });
       if (o.type === 'image') o.src = prev?.src ?? '';
       if (o.type === 'text') {
@@ -419,6 +493,96 @@
     renderAll();
     toast(`「${boardName(b)}」を作りました。文字と写真を引き継いでいます`);
   }
+
+  /* ---------- テイスト ---------- */
+  // 使う文字だけ書体を読み込む。つながらないときは、待ちすぎずに代わりの書体で進める
+  const asked = new Set();
+  const wanted = (boards) => boards.flatMap((b) => b.items).filter((i) => i.type === 'text' && WEB_FONTS[fontKey(i)]).map((i) => ({ key: fontKey(i), font: fontOf(i, 40), text: i.text }));
+  async function loadFonts(list) {
+    list.forEach((x) => asked.add(x.font + x.text));
+    const work = useFonts(list.map((x) => x.key)).then(() => Promise.all(list.map((x) => document.fonts.load(x.font, x.text || 'あ').catch(() => null))));
+    await Promise.race([work, new Promise((r) => { setTimeout(r, 4000); })]);
+    return work;
+  }
+  // 打ちかえた文字の書体がまだなければ、読み込んでから描き直す
+  function lateFonts(b) {
+    const list = wanted([b]).filter((x) => !asked.has(x.font + x.text));
+    if (list.length) loadFonts(list).then((work) => work).then(() => { if (doc) { board().items.forEach(hug); draw(); renderOver(); } });
+  }
+  const linesOf = (i) => layout(i).lines.length;
+  // 書体が変わって行が増えたり、下じきからはみ出したりしたら、文字を少し小さくする
+  function refit(i, lines) {
+    while (i.size > 5 && !i.vertical && linesOf(i) > lines) i.size *= .97;
+    const l = layout(i);
+    if (has(i.box) && (l.h > bodyH(i) || l.w > i.w - l.px * 2 + 1)) i.size = Math.min(i.size, fit(i));
+    const h = i.h;
+    hug(i);
+    if (!has(i.box) && !i.vertical) i.y += (h - i.h) / 2;
+  }
+  async function applyTaste(id) {
+    const texts = doc.boards.flatMap((b) => b.items).filter((i) => i.type === 'text');
+    const lines = new Map(texts.map((i) => [i.id, linesOf(i)]));
+    const t = tasteOf(id);
+    const now = doc;
+    if (t) {
+      if (!doc.taste) doc.before = { ...doc.theme };
+      doc.taste = id;
+      doc.theme = { ...t.colors };
+    } else {
+      doc.taste = '';
+      doc.theme = doc.before ?? doc.theme;
+      delete doc.before;
+    }
+    doc.boards.forEach((b) => {
+      const made = TEMPLATES.find((x) => x.id === b.tpl)?.make(shapeOf(b), b.w, b.h).items ?? [];
+      b.items.filter((i) => i.tpl && i.type === 'text').forEach((i) => {
+        const base = made.find((m) => m.role === i.role) ?? {};
+        TPL_LOOK.forEach((k) => { if (t || base[k] === undefined) delete i[k]; else i[k] = base[k]; });
+      });
+    });
+    renderAll();
+    await loadFonts(wanted(doc.boards));
+    if (doc !== now) return;
+    texts.forEach((i) => refit(i, lines.get(i.id)));
+    record();
+    renderAll();
+  }
+  // 見本は、同じ小さなバナーをテイストごとに描いて作る
+  const SAMPLE = { w: 300, h: 168, bg: 'bg', pat: '', items: [
+    { id: 's1', type: 'text', role: 'title', tpl: true, text: 'みほん', color: 'fg', align: 'center', bold: true, lh: 1.25, size: 62, x: 20, y: 22, w: 260, h: 78 },
+    { id: 's2', type: 'text', role: 'cta', tpl: true, text: 'みる', color: 'on', align: 'center', bold: true, box: 'pill', boxFill: 'accent', size: 21, x: 95, y: 110, w: 110, h: 38 },
+  ] };
+  function drawSamples() {
+    const mine = doc;
+    $$('canvas[data-sample]', left).forEach((cv) => {
+      const t = tasteOf(cv.dataset.sample);
+      doc = { theme: t.colors, taste: t.id };
+      try { paint(cv, SAMPLE, 1); } finally { doc = mine; }
+    });
+  }
+  function tasteHtml() {
+    const t = taste();
+    const tick = (key, name) => `<label class="check"><input type="checkbox" data-tasteset="${key}" ${doc[key] === false ? '' : 'checked'}>${name}</label>`;
+    return `<p class="help">選ぶと、色・書体・質感・飾りがまとめて変わります。文字と写真はそのままです。</p>
+      <div class="taste-now"><b>${t ? esc(t.name) : 'テイストなし'}</b>${t ? `<p>${esc(t.hint)}</p>${tick('tasteDeco', '背景と端の飾りを出す')}${tick('tastePhoto', '写真にも効果をかける')}<p>色は「バナー全体」の「配色」で、このあと変えられます。</p><button type="button" class="small" data-taste="">テイストを外す</button>` : ''}</div>
+      ${GROUPS.map((g) => `<h3>${esc(g)}</h3><div class="tastes">${TASTES.filter((x) => x.group === g).map((x) => `<button type="button" data-taste="${x.id}" aria-pressed="${doc.taste === x.id}" title="${esc(x.hint)}"><canvas data-sample="${x.id}" width="300" height="168"></canvas>${esc(x.name)}</button>`).join('')}</div>`).join('')}`;
+  }
+  let samplesReady = false;
+  async function loadSamples() {
+    if (samplesReady) return;
+    samplesReady = true;
+    const mine = doc;
+    const list = TASTES.flatMap((t) => { doc = { theme: t.colors, taste: t.id }; const w = wanted([SAMPLE]); doc = mine; return w; });
+    await loadFonts(list);
+    if (doc && side === 'taste') drawSamples();
+  }
+  left.addEventListener('change', (e) => {
+    const key = e.target.dataset.tasteset;
+    if (!key) return;
+    doc[key] = e.target.checked;
+    record();
+    refresh();
+  });
 
   /* ---------- 保存と、元に戻す ---------- */
   let saveTimer = 0;
@@ -524,6 +688,7 @@
     scale = Math.min(W / b.w, H / b.h, b.w <= 400 ? 2 : 1);
     boardEl.style.width = `${b.w * scale}px`;
     boardEl.style.height = `${b.h * scale}px`;
+    lateFonts(b);
     paint(canvas, b, scale * devicePixelRatio, { edit: true, skip: (i) => i.id === typing });
     $('[data-size]').textContent = `${boardName(b)}　${b.w} × ${b.h} px${Math.abs(scale - 1) < .01 ? '' : `（${Math.round(scale * 100)}%で表示）`}`;
   }
@@ -559,6 +724,12 @@
         applyTemplate(t, el.dataset.tpl, from);
         paint($('canvas', el), t, Math.min((strip ? 440 : 220) / b.w, 300 / b.h));
       });
+    } else if (side === 'taste') {
+      const y = left.parentElement.scrollTop;
+      left.innerHTML = tasteHtml();
+      left.parentElement.scrollTop = y;
+      drawSamples();
+      loadSamples();
     } else if (side === 'parts') {
       left.innerHTML = `<h3>写真</h3><button type="button" class="drop" data-act="photo">写真を選ぶ<br><small>ここやバナーの上に、放り込んでも入ります</small></button><div class="shots">${[...photos].map(([id, p]) => `<button type="button" data-shot="${id}" style="background-image:url(${p.url})" aria-label="この写真を入れる"></button>`).join('')}</div>
         <h3>文字と図形</h3><div class="adds">${PARTS.map(([n], i) => `<button type="button" data-add="${i}"><canvas></canvas>${n}</button>`).join('')}</div>
@@ -573,7 +744,7 @@
         if (it.lw && it.type === 'shape') it.lw = 2;
         it.x = (168 - it.w) / 2; it.y = (88 - it.h) / 2;
         mini.items = [it];
-        paint(cv, mini, 1);
+        paint(cv, mini, 1, { plain: true });
       });
     } else {
       const list = [...b.items].reverse();
@@ -617,10 +788,10 @@
     if (i.type === 'text') {
       body = `<label class="field"><span>文字</span><textarea rows="3" data-path="text">${esc(i.text)}</textarea></label>
         ${range('size', '大きさ', i.size, Math.max(6, Math.round(U * .015)), Math.round(U * .6), 'px')}
-        ${select('font', '書体', i.font ?? 'gothic', Object.entries(FONTS).map(([k, [n]]) => [k, n]))}
+        ${select('font', '書体', i.font ?? (taste() ? '' : 'gothic'), [...(taste() ? [['', 'テイストに合わせる']] : []), ...Object.entries(FONTS).map(([k, [n]]) => [k, n])])}
         <div class="quick"><button type="button" data-flag="bold" aria-pressed="${Boolean(i.bold)}">太字</button><button type="button" data-flag="black" aria-pressed="${Boolean(i.black)}">極太</button><button type="button" data-flag="vertical" aria-pressed="${Boolean(i.vertical)}">縦書き</button>${[['left', '左寄せ'], ['center', '中央'], ['right', '右寄せ']].map(([k, n]) => `<button type="button" data-align="${k}" aria-pressed="${(i.align ?? 'left') === k}">${n}</button>`).join('')}</div>
         ${colorHtml('color', '文字の色', i.color)}${colorHtml('line', 'ふちどり', i.line, true)}${has(i.line) ? range('lw', 'ふちの太さ', i.lw ?? 10, 2, 30) : ''}
-        ${range('lh', '行の間', i.lh ?? 1.5, .9, 2.4, '', .05)}${range('ls', '文字の間', i.ls ?? 0, -10, 60)}
+        ${range('lh', '行の間', i.lh ?? 1.5, .9, 2.4, '', .05)}${range('ls', '文字の間', lsOf(i), -10, 60)}
         <h3>文字の下じき</h3>${select('box', '形', i.box ?? 'none', BOXES)}${has(i.box) ? colorHtml('boxFill', '下じきの色', i.boxFill, true) + colorHtml('boxLine', '下じきの線', i.boxLine, true) : ''}${tick('shadow', '影をつける', i.shadow)}`;
     } else if (i.type === 'image') {
       body = `<div class="row"><button type="button" class="small" data-act="swap">${i.src ? '写真を変える' : '写真を選ぶ'}</button>${i.src ? '<button type="button" class="small" data-act="nophoto">外す</button>' : ''}</div><br>
@@ -814,7 +985,7 @@
     area.className = 'typing';
     area.value = i.text;
     area.setAttribute('aria-label', '文字を書き換える');
-    area.style.cssText = `${frameStyle(i)};padding:${has(i.box) ? Math.max(0, (bodyH(i) - l.h) / 2) * scale : py * scale}px ${px * scale}px 0;font:${fontOf(i, i.size * scale)};line-height:${l.lh};color:${color(i.color)};text-align:${i.align ?? 'left'};letter-spacing:${(i.ls ?? 0) / 100}em;${has(i.boxFill) && has(i.box) ? `background:${color(i.boxFill)}` : ''}`;
+    area.style.cssText = `${frameStyle(i)};padding:${has(i.box) ? Math.max(0, (bodyH(i) - l.h) / 2) * scale : py * scale}px ${px * scale}px 0;font:${fontOf(i, i.size * scale)};line-height:${l.lh};color:${color(i.color)};text-align:${i.align ?? 'left'};letter-spacing:${lsOf(i) / 100}em;${has(i.boxFill) && has(i.box) ? `background:${color(i.boxFill)}` : ''}`;
     over.innerHTML = '';
     over.append(area);
     area.focus();
@@ -943,6 +1114,7 @@
     const files = [];
     let changed = false;
     let tooBig = false;
+    await loadFonts(wanted(list));
     for (const b of list) {
       const r = await render(b, type);
       let name = `${safeName(doc.name)}_${safeName(boardName(b))}_${b.w}x${b.h}`;
@@ -995,6 +1167,7 @@
     if (!el) return;
     const d = el.dataset;
     if (d.act) acts[d.act]();
+    else if (d.taste !== undefined) { stopTyping(); sel = ''; applyTaste(d.taste); show('stage'); }
     else if (d.size) { if (doc) { $('[data-sizes]').close(); addBoard(PRESETS.find((p) => p.id === d.size)); } else create(PRESETS.find((p) => p.id === d.size)); }
     else if (d.resume) resume(d.resume);
     else if (d.forget) {
@@ -1118,6 +1291,7 @@
       if (img) photos.set(p, { blob, url, img });
     }));
     doc = rest;
+    await loadFonts(wanted(doc.boards));
     begin();
   }
   $('[data-custom]').addEventListener('submit', (e) => {
