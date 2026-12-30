@@ -249,6 +249,7 @@
     const parts = [
       it.draft ? '<span class="draft">仮の内容です</span>' : '',
       it.text ? `<p>${esc(it.text)}</p>` : '',
+      it.tool ? `<a class="tool" href="${esc(it.tool.url)}">${esc(it.tool.title)} →</a>` : '',
       ...(it.videos ?? []).map((v) => `<iframe class="video" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v)}" title="動画" allowfullscreen></iframe>`),
       rows.length ? `<ul class="rows">${rows.map(rowHtml).join('')}</ul>` : '',
       ...(it.links ?? []).map((l) => `<a class="work" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener"><strong>${esc(l.title)}</strong><em>開く →</em></a>`),

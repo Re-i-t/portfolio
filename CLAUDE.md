@@ -9,6 +9,7 @@
 
 - `src/index.html` = 間取り図と、部屋の中身の文章（`home-content` の JSON）。文章の差し替えはこの JSON だけでよい
 - `src/assets/rooms.js` = 部屋の SVG イラスト、`home.js` = 動き、`home.css` = 見た目（`style.css` は隠しページとビューア用で、トップでは使わない）
+- `src/tools/builder/` = Studio のモニターから開くサイト制作ツール。部品の定義は `assets/builder-parts.js`（`PARTS` に足すと一覧・設定欄・書き出しに反映）、編集画面は `builder.js` / `builder.css`
 - `assets/` の JS / CSS は暗号化されない。名前・経歴・連絡先などは必ず `index.html` 側に書く
 
 ## 競馬予想ページへの記録を頼まれたら

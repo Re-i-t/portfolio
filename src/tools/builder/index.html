@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>サイト制作ツール | Studio</title>
+<style>body { visibility: hidden; background: #f6f5f2; }</style>
+<link rel="stylesheet" href="../../assets/builder.css">
+</head>
+<body data-screen="start">
+
+<!-- 1. 何を作るか -->
+<main class="start" data-start>
+  <a class="back" href="../../#/studio">← 作業部屋に戻る</a>
+  <h1>何を作りますか？</h1>
+  <div class="kinds">
+    <section class="kind">
+      <svg viewBox="0 0 320 200" aria-hidden="true">
+        <path class="fill" d="M112 28h96v44h-96z"/><rect x="104" y="12" width="112" height="180" rx="4"/><path d="M104 28h112M112 20h20M180 20h28M104 72h112M122 46h52M122 54h36M136 86h48M118 98h84M118 104h84M112 118h28v22h-28zM146 118h28v22h-28zM180 118h28v22h-28zM118 152h84M118 160h84M118 168h84"/><rect class="fill" x="140" y="176" width="40" height="10" rx="2"/><path class="soft" d="M240 40v120M234 152l6 8 6-8"/>
+      </svg>
+      <h2>LP</h2>
+      <p>1つの商品やサービスを、1枚の縦長ページで紹介します。</p>
+      <div class="ways" data-kind="lp"></div>
+    </section>
+    <section class="kind">
+      <svg viewBox="0 0 320 200" aria-hidden="true">
+        <rect x="108" y="12" width="104" height="76" rx="4"/><path class="fill" d="M116 32h88v26h-88z"/><path d="M108 26h104M116 19h16M172 19h32M116 32h88v26h-88zM116 66h24v14h-24zM148 66h24v14h-24zM180 66h24v14h-24z"/>
+        <path class="soft" d="M160 88v16M62 118v-14h196v14M160 104v14"/>
+        <rect x="24" y="118" width="76" height="66" rx="4"/><rect x="122" y="118" width="76" height="66" rx="4"/><rect x="220" y="118" width="76" height="66" rx="4"/><path d="M24 130h76M122 130h76M220 130h76M32 138h28v22H32zM66 142h26M66 148h26M66 154h18M32 168h60M130 140h16v14h-16zM152 140h16v14h-16zM174 140h16v14h-16zM130 162h60M130 170h42M232 140h52M232 150h52M232 160h52"/><rect class="fill" x="246" y="168" width="24" height="8" rx="2"/>
+      </svg>
+      <h2>ホームページ</h2>
+      <p>会社やお店の情報を、いくつかのページに分けて載せます。</p>
+      <div class="ways" data-kind="site"></div>
+    </section>
+  </div>
+</main>
+
+<!-- 2. 組み立てる -->
+<div class="editor" data-editor hidden>
+  <header class="bar">
+    <button type="button" class="back" data-act="home">← 最初に戻る</button>
+    <div class="pages" data-pages role="group" aria-label="ページ"></div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="画面の大きさ">
+        <button type="button" data-device="pc" aria-pressed="true">PC</button><button type="button" data-device="tablet" aria-pressed="false">タブレット</button><button type="button" data-device="phone" aria-pressed="false">スマホ</button>
+      </div>
+      <button type="button" class="icon" data-act="undo" aria-label="元に戻す" title="元に戻す">↶</button>
+      <button type="button" class="icon" data-act="redo" aria-label="やり直す" title="やり直す">↷</button>
+      <button type="button" class="line" data-act="preview" aria-pressed="false">プレビュー</button>
+      <button type="button" class="solid" data-act="export">書き出す</button>
+    </div>
+  </header>
+
+  <aside class="left" data-left aria-label="部品と構成">
+    <div class="switch" role="group" aria-label="左の欄の表示"><button type="button" data-side="parts" aria-pressed="true">部品を足す</button><button type="button" data-side="order" aria-pressed="false">並び順</button></div>
+    <section data-side-of="order" hidden><p class="help">つかんで動かすと、順番が変わります。</p><ol class="outline" data-outline></ol></section>
+    <section data-side-of="parts"><p class="help">押すと、選んでいるブロックの下に入ります。好きな場所へ運ぶこともできます。</p><div data-palette></div></section>
+  </aside>
+
+  <main class="stage" data-stage aria-label="作っているページ">
+    <div class="paper" data-paper><div class="frame" data-frame></div></div>
+  </main>
+
+  <aside class="right" data-right aria-label="設定"></aside>
+
+  <nav class="tabs" aria-label="表示の切り替え">
+    <button type="button" data-pane="left">部品</button><button type="button" data-pane="stage" aria-pressed="true">ページ</button><button type="button" data-pane="right">設定</button>
+  </nav>
+</div>
+
+<input type="file" accept="image/*" multiple hidden data-file>
+<div class="toast" data-toast role="status"></div>
+<script src="../../assets/builder-parts.js"></script>
+<script src="../../assets/builder.js"></script>
+</body>
+</html>
