@@ -10,7 +10,7 @@
 
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { createCipheriv, pbkdf2Sync, randomBytes } from 'node:crypto';
+import { createCipheriv, createHash, pbkdf2Sync, randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -139,6 +139,20 @@ function injectKeiba(html, keiba) {
   return html.replace(KEIBA_PLACEHOLDER, () => `<script>window.__KEIBA__=${toScriptJson(keiba ?? {})};</script>`);
 }
 
+// GitHub Pages の CSS / JS はブラウザに10分ほど残るため、更新直後に古い動きのまま見えてしまう。
+// 中身から作った番号を URL に付け、変わったときは必ず新しいファイルを読ませる
+async function stampAssets(html, file) {
+  const refs = [...new Set([...html.matchAll(/(?:src|href)="([^":?#]+\.(?:css|js))"/g)].map((m) => m[1]))];
+  let out = html;
+  for (const ref of refs) {
+    const target = path.resolve(path.dirname(file), ref);
+    if (!target.startsWith(DIST + path.sep) || !existsSync(target)) continue;
+    const version = createHash('sha256').update(await readFile(target)).digest('hex').slice(0, 10);
+    out = out.replaceAll(`="${ref}"`, `="${ref}?v=${version}"`);
+  }
+  return out;
+}
+
 function encrypt(plaintext, key) {
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
@@ -157,7 +171,8 @@ async function buildRealm(realm, lockTemplate, keiba) {
 
   await Promise.all(
     files.map(async (file) => {
-      const html = injectKeiba(injectWorks(await readFile(file, 'utf8'), works), keiba);
+      const source = await stampAssets(await readFile(file, 'utf8'), file);
+      const html = injectKeiba(injectWorks(source, works), keiba);
       const payload = {
         realm: realm.id,
         salt: salt.toString('base64'),
