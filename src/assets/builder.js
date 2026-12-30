@@ -1,7 +1,7 @@
 // サイト制作の編集画面。パーツの定義は builder-parts.js、テイストは tastes.js
 // 作ったものと写真は、このブラウザの中（IndexedDB）だけに保存する。どこにも送信しない
 (() => {
-  const { PARTS, HEADER, FOOTER, THEME, STARTERS, SITE_CSS, siteRuntime, siteEffects, siteUi, esc, ICONS, PALETTES, SWATCHES, MOTIONS, SPEEDS, FX, LOOPS, SKINS, NOBOX, PREVIEW_CSS } = window.__BUILDER__;
+  const { PARTS, HEADER, FOOTER, THEME, STARTERS, SITE_CSS, siteRuntime, siteEffects, siteUi, siteFun, LP_SETS, esc, ICONS, PALETTES, SWATCHES, MOTIONS, SPEEDS, FX, LOOPS, SKINS, NOBOX, PREVIEW_CSS } = window.__BUILDER__;
   const { zip, download, database } = window.__KIT__;
   const { BASE, TASTES, GROUPS, FONTS, FONT_GROUPS, fontHref, useFonts, fontCss, tasteCss, siteFilters, filterSvg, find: tasteOf } = window.__TASTE__;
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -30,6 +30,7 @@
   let fontFor = 'all'; // 書体を変える範囲：all / head / body
   const opened = new Set(); // 「デザイン」で開いている折りたたみ
   let openColor = ''; // 開いているカラーパレット
+  const tune = { on: false, key: '', step: 1 }; // 微調整：key＝動かす物（data-mv）、step＝1回に動かす幅（mm）
   const photos = new Map(); // 写真 id → { blob, url }
 
   const siteStyle = document.createElement('style');
@@ -91,7 +92,7 @@
 
   function autoMenu(kind, pages) {
     if (kind === 'site') return pages.map((p) => ({ label: p.name, to: `page:${p.id}` }));
-    const skip = ['slider', 'hero', 'screen', 'collage', 'text', 'media', 'cta', 'quote', 'marquee', 'banner', 'divider', 'float', 'buttons', 'countdown', 'sns', 'checklist'];
+    const skip = ['slider', 'hero', 'screen', 'collage', 'text', 'media', 'cta', 'quote', 'marquee', 'banner', 'divider', 'float', 'buttons', 'countdown', 'sns', 'checklist', 'festa', 'dish', 'pop', 'board'];
     return pages[0].blocks.filter((b) => !skip.includes(b.type) && !PARTS[b.type].small).slice(0, 5)
       .map((b) => ({ label: b.props.title || PARTS[b.type].name, to: `block:${b.id}` }));
   }
@@ -109,8 +110,8 @@
       pages: saved.pages.map((p) => ({ ...p, blocks: p.blocks.filter((b) => PARTS[b.type]).map((b) => ({ ...b, props: withLook(b.props) })) })),
     };
   }
-  function createDoc(kind, blank) {
-    const pages = STARTERS[kind].map((p) => ({ id: uid(), name: p.name, file: p.file, blocks: blank ? [] : p.blocks.map(newBlock) }))
+  function createDoc(kind, blank, set) {
+    const pages = (set ? [{ ...STARTERS.lp[0], blocks: LP_SETS[set].blocks }] : STARTERS[kind]).map((p) => ({ id: uid(), name: p.name, file: p.file, blocks: blank ? [] : p.blocks.map(newBlock) }))
       .slice(0, blank ? 1 : undefined);
     const menu = autoMenu(kind, pages);
     const contact = kind === 'site' ? pages.find((p) => p.file === 'contact.html') : null;
@@ -177,20 +178,27 @@
   }
   // パーツの render に渡す道具。edit = 編集中、exporting = 書き出し中のページ id
   function kit(props, { edit = false, exporting = '', src = (id) => photos.get(id)?.url ?? '' } = {}) {
-    const T = (path, tag) => {
+    // 微調整で動かした分。広い画面（--mx --my）とスマホ（--px --py）を別に持つ
+    const M = (path) => {
+      const m = props.look?.move?.[path];
+      return `${edit ? `data-mv="${path}"` : ''} ${m ? `data-moved style="--mx:${m.x}mm;--my:${m.y}mm;--px:${m.px}mm;--py:${m.py}mm"` : ''}`;
+    };
+    // still＝ボタンの中の文字など、外側ごと動かすもの
+    const T = (path, tag, still) => {
       const value = get(props, path) ?? '';
-      if (!edit) return value === '' ? '' : `<${tag}>${esc(value)}</${tag}>`;
-      return `<${tag} data-t="${path}" contenteditable="plaintext-only" spellcheck="false">${esc(value)}</${tag}>`;
+      const mv = still ? '' : M(path);
+      if (!edit) return value === '' ? '' : `<${tag} ${mv}>${esc(value)}</${tag}>`;
+      return `<${tag} ${mv} data-t="${path}" contenteditable="plaintext-only" spellcheck="false">${esc(value)}</${tag}>`;
     };
     return {
-      edit, src, T,
+      edit, src, T, M,
       home: exporting ? doc.pages[0].file : `#page-${doc.pages[0].id}`,
       href: (to) => esc(linkTo(to, exporting)),
-      I: (path, label) => {
+      I: (path, label, still) => {
         const url = src(get(props, path));
-        return `<div class="ph ${url ? 'has' : ''}" ${edit ? `data-img="${path}"` : ''}>${url ? `<img src="${esc(url)}" alt="">` : ''}${edit ? `<button type="button" class="pick" data-pick="${path}">${url ? '写真を変える' : label ? `${esc(label)}を入れる` : '＋'}</button>` : ''}</div>`;
+        return `<div class="ph ${url ? 'has' : ''}" ${still ? '' : M(path)} ${edit ? `data-img="${path}"` : ''}>${url ? `<img src="${esc(url)}" alt="">` : ''}${edit ? `<button type="button" class="pick" data-pick="${path}">${url ? '写真を変える' : label ? `${esc(label)}を入れる` : '＋'}</button>` : ''}</div>`;
       },
-      B: (path, to) => (get(props, path) ? `<a class="btn" href="${esc(linkTo(get(props, to), exporting))}">${T(path, 'span')}</a>` : ''),
+      B: (path, to) => (get(props, path) ? `<a class="btn" ${M(path)} href="${esc(linkTo(get(props, to), exporting))}">${T(path, 'span', true)}</a>` : ''),
     };
   }
   function luminance(hex) {
@@ -289,6 +297,7 @@
     siteRuntime(frame, preview);
     siteEffects(frame, preview);
     siteUi(frame, preview);
+    siteFun(frame, preview);
     markSelected();
     fit();
   }
@@ -304,12 +313,15 @@
     siteRuntime(box, false);
     siteEffects(box, false);
     siteUi(box, false);
+    siteFun(box, false);
     old.replaceWith(box.firstElementChild);
     markSelected();
   }
   function markSelected() {
     $$('.grip', frame).forEach((g) => g.remove());
     $$('.blk', frame).forEach((el) => el.classList.toggle('is-sel', el.dataset.id === sel));
+    $$('.is-obj', frame).forEach((x) => x.classList.remove('is-obj'));
+    if (tune.on && tune.key) $(`.blk[data-id="${sel}"] [data-mv="${tune.key}"]`, frame)?.classList.add('is-obj');
     const el = sel && !preview ? $(`.sec[data-id="${sel}"]`, frame) : null;
     if (!el) return;
     const i = page().blocks.findIndex((b) => b.id === sel);
@@ -362,7 +374,10 @@
   }
   function renderPalette() {
     const groups = Map.groupBy ? Map.groupBy(Object.entries(PARTS), ([, p]) => p.group) : Object.entries(PARTS).reduce((m, e) => m.set(e[1].group, [...(m.get(e[1].group) ?? []), e]), new Map());
-    $('[data-palette]').innerHTML = [...groups].map(([name, parts]) => `<div class="group"><h3>${esc(name)}</h3><div>${parts.map(([key, p]) => `<button type="button" draggable="true" data-part="${key}" data-words="${esc(`${p.name} ${p.hint} ${p.group}`)}" title="${esc(p.hint)}"><svg viewBox="0 0 40 30" aria-hidden="true">${p.icon}</svg>${esc(p.name)}</button>`).join('')}</div></div>`).join('');
+    // お客さん向けの分類は、ふつうのブロックと小さなパーツの間に置く
+    const order = ['ファーストビュー', '内容を伝える', '信頼を伝える', '行動につなげる', 'キャンペーン・お楽しみ', '飲食・お店'];
+    const rank = ([name]) => (order.includes(name) ? order.indexOf(name) : order.length);
+    $('[data-palette]').innerHTML = [...groups].sort((a, b) => rank(a) - rank(b)).map(([name, parts]) => `<details class="group"><summary><i aria-hidden="true"></i><span>${esc(name)}</span><small>${parts.length}</small></summary><div>${parts.map(([key, p]) => `<button type="button" draggable="true" data-part="${key}" data-words="${esc(`${p.name} ${p.hint} ${p.group}`)}" title="${esc(p.hint)}"><svg viewBox="0 0 40 30" aria-hidden="true">${p.icon}</svg>${esc(p.name)}</button>`).join('')}</div></details>`).join('');
   }
 
   /* ---------- 右：設定 ---------- */
@@ -586,6 +601,7 @@
     renderOutline();
     renderPage();
     renderSettings();
+    renderTune();
     syncHistory();
   }
 
@@ -593,12 +609,97 @@
     if (sel !== id) {
       sel = id;
       lastTag = '';
+      tune.key = '';
+      renderTune();
       markSelected();
       renderOutline();
       if (settings) { renderSettings(); right.scrollTop = 0; }
     }
     if (scroll && id) $(`[data-id="${id}"]`, frame)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
+
+  /* ---------- 微調整 ---------- */
+  // クリックで選んだ物（文字・写真・ボタン）を、mm 単位でずらす。ずらした分は look.move に持つ
+  const axes = () => (device === 'phone' ? ['px', 'py'] : ['x', 'y']);
+  const moveOf = () => target()?.props.look.move?.[tune.key] ?? { x: 0, y: 0, px: 0, py: 0 };
+  const canTune = () => tune.on && tune.key && $(`.blk[data-id="${sel}"] [data-mv="${tune.key}"]`, frame);
+  function objectName() {
+    const [key, i, sub] = tune.key.split('.');
+    const f = target().def.fields.find((x) => x.key === key);
+    const name = (sub ? f?.fields.find((x) => x.key === sub) : f)?.label ?? '文字';
+    return `${name.replace(/（.*）|の文字$/g, '')}${sub ? `（${Number(i) + 1}つ目）` : ''}`;
+  }
+  function renderTune() {
+    const bar = $('[data-tune]');
+    document.body.classList.toggle('is-tune', tune.on && !preview);
+    if (!tune.on) {
+      bar.innerHTML = '<button type="button" class="t-open" data-act="tune" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>微調整</button>';
+      return;
+    }
+    const ready = canTune();
+    const [ax, ay] = axes();
+    const m = moveOf();
+    const off = ready ? '' : 'disabled';
+    const arrow = (k, name, sign) => `<button type="button" data-nudge="${k}" aria-label="${name}へ動かす" ${off}>${sign}</button>`;
+    bar.innerHTML = `<p class="t-name"><b>${ready ? esc(objectName()) : '動かしたい物をクリック'}</b><span>${ready ? (device === 'phone' ? 'スマホでの位置' : 'PC・タブレットでの位置') : '文字・写真・ボタンを選べます'}</span></p>
+      <div class="t-pad">${arrow('left', '左', '←')}${arrow('up', '上', '↑')}${arrow('down', '下', '↓')}${arrow('right', '右', '→')}</div>
+      <div class="seg t-step" role="group" aria-label="1回に動かす幅（mm）">${[0.5, 1, 5, 10].map((n) => `<button type="button" data-step-mm="${n}" aria-pressed="${n === tune.step}">${n}</button>`).join('')}<span>mm</span></div>
+      <label>横<input type="number" step="0.5" min="-150" max="150" data-axis="0" value="${m[ax]}" ${off}></label><label>縦<input type="number" step="0.5" min="-150" max="150" data-axis="1" value="${m[ay]}" ${off}></label>
+      <button type="button" class="t-reset" data-tune-reset ${ready && (m[ax] || m[ay]) ? '' : 'disabled'}>元の位置へ</button>
+      <button type="button" class="t-close" data-act="tune" aria-label="微調整を閉じる" aria-expanded="true">×</button>`;
+  }
+  function putObject(dx, dy) {
+    if (!canTune()) return;
+    const { look } = target().props;
+    const [ax, ay] = axes();
+    const round = (n) => Math.round(Math.max(-150, Math.min(150, Number(n) || 0)) * 10) / 10;
+    const m = { ...moveOf(), [ax]: round(dx), [ay]: round(dy) };
+    look.move = { ...look.move, [tune.key]: m };
+    if (!m.x && !m.y && !m.px && !m.py) delete look.move[tune.key];
+    record(`${sel}/move/${tune.key}`);
+    renderTarget(sel);
+  }
+  function nudge(dir) {
+    const [ax, ay] = axes();
+    const [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[dir];
+    const m = moveOf();
+    putObject(m[ax] + dx * tune.step, m[ay] + dy * tune.step);
+    // ボタンを作り直さず数字だけ変える（続けて押せるように）
+    const now = moveOf();
+    $$('[data-tune] [data-axis]').forEach((el, i) => { el.value = now[axes()[i]]; });
+    $('[data-tune-reset]').disabled = !now[ax] && !now[ay];
+  }
+  // 項目を並べ替えたり消したりしたとき、ずらした分も同じ項目についていくようにする
+  function shiftMoves(look, path, from, to) {
+    if (!look?.move) return;
+    look.move = Object.fromEntries(Object.entries(look.move).flatMap(([k, m]) => {
+      if (!k.startsWith(`${path}.`)) return [[k, m]];
+      const [i, ...rest] = k.slice(path.length + 1).split('.');
+      const n = Number(i);
+      if (to === null && n === from) return [];
+      const next = to === null ? (n > from ? n - 1 : n) : n === from ? to : n === to ? from : n;
+      return [[[path, next, ...rest].join('.'), m]];
+    }));
+  }
+  $('[data-tune]').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.nudge) nudge(b.dataset.nudge);
+    if (b.dataset.stepMm) { tune.step = Number(b.dataset.stepMm); renderTune(); }
+    if (b.dataset.tuneReset !== undefined) { putObject(0, 0); renderTune(); }
+  });
+  $('[data-tune]').addEventListener('change', (e) => {
+    if (e.target.dataset.axis === undefined) return;
+    putObject(...$$('[data-tune] [data-axis]').map((el) => el.value));
+    renderTune();
+  });
+  frame.addEventListener('mousedown', (e) => { if (tune.on && !preview) e.preventDefault(); }); // 文字の入力を始めない
+  document.addEventListener('keydown', (e) => {
+    const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+    if (!dir || !doc || preview || !canTune() || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault();
+    nudge(dir);
+  });
 
   /* ---------- ブロックの操作 ---------- */
   // 「追いかけるボタン」は最後にないと追いかけないので、ほかのパーツはその手前に入れる
@@ -805,6 +906,12 @@
     if (!blk) return;
     const picker = e.target.closest('[data-pick]');
     select(blk.dataset.id);
+    if (tune.on) {
+      tune.key = e.target.closest('[data-mv]')?.dataset.mv ?? '';
+      renderTune();
+      markSelected();
+      return;
+    }
     if (picker) pick(blk.dataset.id, picker.dataset.pick);
   });
   function follow(a) {
@@ -940,7 +1047,10 @@
       const items = get(settingsRoot(), d.at);
       const i = Number(d.i);
       if (d.list === 'add') items.push(target().def.fields.find((f) => f.key === d.at).item());
-      if (d.list === 'del') items.splice(i, 1);
+      const { look } = settingsRoot();
+      if (d.list === 'del') { items.splice(i, 1); shiftMoves(look, d.at, i, null); }
+      if (d.list === 'up') shiftMoves(look, d.at, i, i - 1);
+      if (d.list === 'down') shiftMoves(look, d.at, i, i + 1);
       if (d.list === 'up') items.splice(i - 1, 0, items.splice(i, 1)[0]);
       if (d.list === 'down') items.splice(i + 1, 0, items.splice(i, 1)[0]);
     } else return;
@@ -963,6 +1073,13 @@
     if (pane === 'right') fitSkins();
   }
   const acts = {
+    tune: () => {
+      tune.on = !tune.on;
+      tune.key = '';
+      if (frame.contains(document.activeElement)) document.activeElement.blur();
+      renderTune();
+      markSelected();
+    },
     home: async () => { await saveNow(); if (preview) acts.preview(); doc = null; openStart(); },
     undo: () => travel(-1),
     redo: () => travel(1),
@@ -974,6 +1091,7 @@
       b.textContent = preview ? '編集に戻る' : 'プレビュー';
       b.setAttribute('aria-pressed', String(preview));
       show('stage');
+      renderTune();
       renderPage();
     },
     addpage: () => {
@@ -1014,6 +1132,7 @@
       device = d.device;
       $$('[data-device]').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
       fit();
+      renderTune();
     } else if (d.start) start(el.closest('[data-kind]').dataset.kind, d.start);
   });
   $('[data-search]').addEventListener('input', (e) => {
@@ -1022,6 +1141,7 @@
       const parts = $$('[data-part]', g);
       parts.forEach((b) => { b.hidden = !b.dataset.words.toLowerCase().includes(word); });
       g.hidden = parts.every((b) => b.hidden);
+      g.open = word !== '' && !g.hidden; // 探している間は、見つかった分類を開いておく
     });
     $('[data-nohit]').hidden = $$('.group').some((g) => !g.hidden);
   });
@@ -1056,7 +1176,7 @@ ${fontHref(siteFonts()) ? `<link rel="stylesheet" href="${esc(fontHref(siteFonts
 ${filterSvg([...new Set([doc.theme.taste, ...partTastes().map((t) => t.id)].flatMap(siteFilters))])}<div class="${siteClass()}" style="${siteVars()}">
 ${pageHtml(p, { exporting: p.id, src })}
 </div>
-<script>(${siteRuntime.toString()})(document, true);(${siteEffects.toString()})(document, true);(${siteUi.toString()})(document, true);</script>
+<script>(${siteRuntime.toString()})(document, true);(${siteEffects.toString()})(document, true);(${siteUi.toString()})(document, true);(${siteFun.toString()})(document, true);</script>
 </body>
 </html>
 `;
@@ -1086,7 +1206,7 @@ ${pageHtml(p, { exporting: p.id, src })}
     $('[data-start]').hidden = false;
     const saved = await store('docs', 'readonly', (s) => s.getAllKeys()).catch(() => []);
     $$('.ways[data-kind]').forEach((el) => {
-      el.innerHTML = `${saved.includes(el.dataset.kind) ? '<button type="button" data-start="resume">前回の続きから</button>' : ''}<button type="button" data-start="ready">おすすめの構成で始める</button><button type="button" data-start="blank">まっさらから始める</button>`;
+      el.innerHTML = `${saved.includes(el.dataset.kind) ? '<button type="button" data-start="resume">前回の続きから</button>' : ''}<button type="button" data-start="ready">おすすめの構成で始める</button>${el.dataset.kind === 'lp' ? Object.entries(LP_SETS).map(([k, s]) => `<button type="button" data-start="set:${k}">${s.name}</button>`).join('') : ''}<button type="button" data-start="blank">まっさらから始める</button>`;
     });
   }
   async function start(kind, way) {
@@ -1099,8 +1219,9 @@ ${pageHtml(p, { exporting: p.id, src })}
         if (blob) photos.set(id, { blob, url: URL.createObjectURL(blob) });
       }));
       doc = upgrade(saved);
-    } else doc = createDoc(kind, way === 'blank');
+    } else doc = createDoc(kind, way === 'blank', way.startsWith('set:') ? way.slice(4) : '');
     panel = way === 'resume' ? 'content' : 'taste';
+    Object.assign(tune, { on: false, key: '' });
     pageId = doc.pages[0].id;
     sel = '';
     past = [];

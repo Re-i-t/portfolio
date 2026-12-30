@@ -156,6 +156,7 @@
     <div><h2 id="sheet-title" data-sheet-title></h2><p data-sheet-sub></p></div>
     <button class="close" type="button" data-close aria-label="閉じる">✕</button>
   </header>
+  <div class="look" data-look></div>
   <div class="body" data-sheet-body></div>
 </dialog>
 
@@ -167,6 +168,8 @@
     videos : YouTube の動画ID ["xxxxxxxxxxx"]
     works  : 作品 "all" または ["Music"] のようにタグで指定
     draft  : true の間は「仮の内容です」と表示
+    shots  : 説明の左に出す画面 [{ "src": "assets/preview/xxx.jpg", "label": "名前" }]（works があれば作品の画面が自動で出る）
+    mock   : 画面がまだないときの見本の絵。種類は home.js の MOCKS
 -->
 <script type="application/json" id="home-content">
 {
@@ -177,7 +180,7 @@
         "laptop": { "title": "すべての作品", "sub": "LP・Webデザイン", "works": "all" },
         "records": { "title": "音楽・アーティスト", "sub": "音楽にまつわるデザイン", "works": ["Music"] },
         "tv": {
-          "title": "動画", "sub": "映像の作品", "draft": true,
+          "title": "動画", "sub": "映像の作品", "draft": true, "mock": "video",
           "rows": [
             { "label": "01", "title": "映像作品 A", "note": "ここに動画が入ります" },
             { "label": "02", "title": "映像作品 B", "note": "ここに動画が入ります" }
@@ -188,45 +191,45 @@
     "skills": {
       "title": "Skills", "place": "キッチン",
       "items": {
-        "jars": { "title": "できること", "sub": "展示中の作品での担当範囲", "rows": "roles" },
+        "jars": { "title": "できること", "sub": "展示中の作品での担当範囲", "mock": "bars", "rows": "roles" },
         "pot": {
-          "title": "つくり方", "sub": "制作の進め方", "draft": true,
+          "title": "つくり方", "sub": "制作の進め方", "draft": true, "mock": "steps",
           "rows": [
             { "label": "1", "title": "聞く", "note": "目的と、届けたい相手を確かめる" },
             { "label": "2", "title": "組み立てる", "note": "情報を選んで、順番を決める" },
             { "label": "3", "title": "形にする", "note": "デザインして、動くページにする" }
           ]
         },
-        "fridge": { "title": "使う道具", "sub": "ソフトやツール" }
+        "fridge": { "title": "使う道具", "sub": "ソフトやツール", "mock": "tools" }
       }
     },
     "profile": {
       "title": "Profile", "place": "寝室",
       "items": {
-        "mirror": { "title": "自己紹介", "sub": "どんな人？" },
-        "bookshelf": { "title": "経歴", "sub": "これまでの歩み" },
-        "suitcase": { "title": "好きなもの", "sub": "仕事以外のこと" }
+        "mirror": { "title": "自己紹介", "sub": "どんな人？", "mock": "profile" },
+        "bookshelf": { "title": "経歴", "sub": "これまでの歩み", "mock": "timeline" },
+        "suitcase": { "title": "好きなもの", "sub": "仕事以外のこと", "mock": "likes" }
       }
     },
     "play": {
       "title": "Play", "place": "趣味の部屋",
       "items": {
         "game": {
-          "title": "ゲーム", "sub": "ゲーム関連の制作", "draft": true,
+          "title": "ゲーム", "sub": "ゲーム関連の制作", "draft": true, "mock": "game",
           "rows": [
             { "label": "01", "title": "ゲーム作品 A", "note": "ここにゲームの紹介が入ります" },
             { "label": "02", "title": "ゲーム作品 B", "note": "ここにゲームの紹介が入ります" }
           ]
         },
         "toybox": {
-          "title": "実験・習作", "sub": "思いつきで作ったもの", "draft": true,
+          "title": "実験・習作", "sub": "思いつきで作ったもの", "draft": true, "mock": "toys",
           "rows": [
             { "label": "01", "title": "実験 A", "note": "ここに小さな作品が入ります" },
             { "label": "02", "title": "実験 B", "note": "ここに小さな作品が入ります" }
           ]
         },
         "camera": {
-          "title": "写真", "sub": "撮ったもの", "draft": true,
+          "title": "写真", "sub": "撮ったもの", "draft": true, "mock": "photos",
           "rows": [
             { "label": "01", "title": "写真 A", "note": "ここに写真が入ります" },
             { "label": "02", "title": "写真 B", "note": "ここに写真が入ります" }
@@ -241,6 +244,11 @@
           "title": "クリエイティブ制作ツール", "sub": "いま作っているもの",
           "text": "コードを書かずに、LP、ホームページ、バナーを作れるツールです。ひな形やパーツを選び、写真を放り込むだけで形になります。",
           "tool": { "url": "tools/builder/", "title": "ツールを開く" },
+          "shots": [
+            { "src": "assets/preview/site.jpg", "label": "サイト制作" },
+            { "src": "assets/preview/banner.jpg", "label": "バナー制作" },
+            { "src": "assets/preview/start.jpg", "label": "最初の画面" }
+          ],
           "rows": [
             { "label": "1", "title": "何を作るか選ぶ", "note": "1枚もののLP、何ページかあるホームページ、SNSや広告のバナー" },
             { "label": "2", "title": "ひな形やパーツを並べる", "note": "サイトなら料金表やスライダー、バナーなら見出しや割引バッジをワンクリックで" },
@@ -253,6 +261,10 @@
           "title": "デザインレシピ", "sub": "選んで組み合わせて、デザインの指示をつくる",
           "text": "「クレヨンの描き方で、雰囲気はポップに、並べ方は雑誌の表紙みたいに」。頭の中のアイデアを、見本を選びながら組み合わせると、画像づくりのプロンプトになります。",
           "tool": { "url": "tools/recipe/", "title": "デザインレシピを開く" },
+          "shots": [
+            { "src": "assets/preview/recipe.jpg", "label": "画風を選ぶ" },
+            { "src": "assets/preview/recipe-start.jpg", "label": "作るものを決める" }
+          ],
           "rows": [
             { "label": "1", "title": "画風・雰囲気・レイアウトを選ぶ", "note": "見本の絵を見ながら、別々に選んで合体できる" },
             { "label": "2", "title": "部分だけ混ぜる", "note": "線は鉛筆、塗りは2色刷り、のような組み合わせも" },
@@ -264,6 +276,10 @@
           "title": "用語集", "sub": "言葉を集めて、プロンプトにする",
           "text": "「あの動き、何て言うんだろう」を調べられる用語集です。気になる言葉を選んでいくと、AIにそのまま渡せるお願いの文章ができあがります。",
           "tool": { "url": "tools/glossary/", "title": "用語集を開く" },
+          "shots": [
+            { "src": "assets/preview/glossary.jpg", "label": "言葉を探す" },
+            { "src": "assets/preview/glossary-task.jpg", "label": "作業の型を選ぶ" }
+          ],
           "rows": [
             { "label": "1", "title": "動きやパーツを、見て探す", "note": "サイトの動き、サイトのパーツ、カメラの動きは見本つき" },
             { "label": "2", "title": "ビジネスの言葉も", "note": "マーケティング、市場や競合の調査、事業の企画" },

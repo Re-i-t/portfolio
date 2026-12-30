@@ -279,10 +279,10 @@
   const rowHtml = (r) => `<li><small>${esc(r.label ?? '')}</small><b>${esc(r.title)}</b>${r.note ? `<span>${esc(r.note)}</span>` : ''}</li>`;
   const safeUrl = (url) => (/^(https?:|mailto:)/i.test(url) ? url : '#');
 
+  const worksOf = (it) => (it.works ? works.filter((w) => it.works === 'all' || w.tags.some((t) => it.works.includes(t))) : []);
+
   function bodyHtml(it) {
-    const list = it.works
-      ? works.filter((w) => it.works === 'all' || w.tags.some((t) => it.works.includes(t)))
-      : [];
+    const list = worksOf(it);
     const rows = it.rows === 'roles' ? roleRows() : (it.rows ?? []);
     const parts = [
       it.draft ? '<span class="draft">仮の内容です</span>' : '',
@@ -296,6 +296,58 @@
     return parts.length ? parts.join('') : '<p>ここはまだ準備中です。</p>';
   }
 
+  /* ---------- 説明の左に出すプレビュー ---------- */
+  // 画面がまだない項目の見本。640×400 の線画で、a / b は部屋の色
+  const box4 = (x, y, w, h, c = '', r = 6) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" class="${c}"/>`;
+  const line = (x, y, w) => `<path d="M${x} ${y}h${w}"/>`;
+  const each = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
+  const MOCKS = {
+    video: () => `${box4(40, 32, 560, 250, 'a')}<circle cx="320" cy="157" r="38" class="w"/><path class="k" d="M308 137l34 20l-34 20z"/>${line(64, 260, 512)}<circle cx="190" cy="260" r="7" class="w"/>${each(4, (i) => box4(40 + i * 144, 304, 128, 66, i ? 'w' : 'b'))}`,
+    bars: () => each(5, (i) => `${line(40, 66 + i * 68, 110)}${box4(180, 50 + i * 68, 420, 32, 'w', 16)}${box4(180, 50 + i * 68, [380, 330, 250, 200, 120][i], 32, i % 2 ? 'b' : 'a', 16)}`),
+    steps: () => `<path class="d" d="M120 130H520"/>${each(3, (i) => `<circle cx="${120 + i * 200}" cy="130" r="52" class="${'abw'[i]}"/><text x="${120 + i * 200}" y="143">${i + 1}</text>${line(70 + i * 200, 230, 100)}${line(60 + i * 200, 258, 120)}${line(60 + i * 200, 282, 84)}`)}`,
+    tools: () => each(8, (i) => { const x = 60 + (i % 4) * 140; const y = 56 + Math.floor(i / 4) * 160; return `${box4(x, y, 100, 100, 'awbw wbwa'.replace(' ', '')[i], 22)}<path d="${['M28 72l34-46l12 9l-34 46z', 'M28 50h44M50 28v44', 'M30 30h40v40h-40z', 'M28 66q22-52 44 0', 'M50 26l24 44h-48z', 'M30 36h40M30 50h40M30 64h24', 'M50 28a22 22 0 1 0 .1 0', 'M30 70V46M50 70V30M70 70V54'][i]}" transform="translate(${x} ${y})"/>${line(x + 18, y + 122, 64)}`; }),
+    profile: () => `<circle cx="180" cy="190" r="112" class="a"/><circle cx="180" cy="164" r="38" class="w"/><path class="w" d="M108 268q8-54 72-54t72 54q-72 60-144 0z"/><path class="t" d="M350 96h170"/>${each(5, (i) => line(350, 142 + i * 34, [240, 220, 246, 190, 130][i]))}`,
+    timeline: () => `<path d="M170 40V360"/>${each(4, (i) => `<circle cx="170" cy="${72 + i * 84}" r="12" class="${i % 2 ? 'b' : 'a'}"/>${line(70, 72 + i * 84, 66)}<path class="t" d="M210 ${64 + i * 84}h${[210, 170, 230, 150][i]}"/>${line(210, 88 + i * 84, [340, 300, 320, 260][i])}`)}`,
+    likes: () => `${each(3, (i) => `<g transform="rotate(${[-4, 2, -2][i]} ${130 + i * 190} 200)">${box4(50 + i * 190, 70, 160, 250, 'w')}${box4(64 + i * 190, 84, 132, 140, i === 1 ? 'b' : 'a', 2)}${line(76 + i * 190, 258, 90)}${line(76 + i * 190, 284, 60)}</g>`)}<path class="w" d="M130 178c-46-34-20-62 0-38c20-24 46 4 0 38z"/><path class="w" d="M296 134h44v24q0 20-22 20t-22-20zM340 140q18 0 0 22"/><path d="M496 174V124l34-8v48"/><circle cx="488" cy="174" r="9" class="w"/><circle cx="522" cy="164" r="9" class="w"/>`,
+    game: () => `${box4(70, 34, 500, 290, 'k', 14)}${box4(88, 52, 464, 254, 'a', 2)}<path class="b" d="M88 262h120v-34h90v34h110v-60h144v104H88z"/><path class="w" d="M150 214h30v48h-30zM144 200h42v18h-42z"/>${each(4, (i) => `<circle cx="${250 + i * 44}" cy="${[180, 156, 156, 180][i]}" r="10" class="w"/>`)}<path class="w" d="M500 202V110l34 14l-34 16"/>${each(3, (i) => box4(108 + i * 24, 70, 16, 14, 'w', 2))}${line(230, 356, 180)}`,
+    toys: () => `${each(6, (i) => box4(40 + (i % 3) * 192, 36 + Math.floor(i / 3) * 172, 176, 156, 'awb bwa'.replace(' ', '')[i]))}<circle cx="128" cy="114" r="34" class="w"/><path d="M262 130q28-60 58 0t58 0"/><path class="w" d="M512 76l40 70h-80z"/><path class="w" d="M96 254h34v34h34v34h-68z"/><circle cx="320" cy="286" r="42"/><circle cx="320" cy="286" r="24"/><circle cx="320" cy="286" r="6" class="b"/><path class="w" d="M512 240l13 30l32 2l-25 21l8 32l-28-18l-28 18l8-32l-25-21l32-2z"/>`,
+    photos: () => [[40, 32, 330, 210, 'a'], [386, 32, 214, 100, 'b'], [386, 148, 214, 220, 'w'], [40, 258, 157, 110, 'w'], [213, 258, 157, 110, 'b']].map(([x, y, w, h, c]) => `${box4(x, y, w, h, c, 2)}<path d="M${x} ${y + h * .82}l${w * .3} ${-h * .36}l${w * .2} ${h * .2}l${w * .2} ${-h * .3}l${w * .3} ${h * .42}"/><circle cx="${x + w * .78}" cy="${y + h * .26}" r="${h * .1}" class="w"/>`).join(''),
+  };
+
+  let shots = [];
+  function shotsOf(it) {
+    if (it.shots) return it.shots.map((s) => ({ label: s.label, url: it.tool?.url, html: `<img src="${esc(s.src)}" alt="${esc(s.label)}の画面" width="1280" height="800">` }));
+    const list = worksOf(it);
+    if (list.length) {
+      return list.map((w) => ({
+        label: w.title, url: `viewer.html?w=${encodeURIComponent(w.slug)}`,
+        html: w.thumbnail ? `<img src="${esc(w.thumbnail)}" alt="">` : `<iframe src="works/${encodeURIComponent(w.slug)}/" scrolling="no" tabindex="-1" aria-hidden="true" title=""></iframe>`,
+      }));
+    }
+    return MOCKS[it.mock] ? [{ mock: true, html: `<svg class="mock" viewBox="0 0 640 400" aria-hidden="true">${MOCKS[it.mock]()}</svg>` }] : [];
+  }
+
+  function showShot(n) {
+    const s = shots[n];
+    const view = `<span class="chrome" aria-hidden="true"><i></i><i></i><i></i></span><span class="screen">${s.html}</span>`;
+    $('[data-look]').innerHTML = `<h3>プレビュー</h3>
+      ${s.url ? `<a class="shot" href="${esc(s.url)}" aria-label="${esc(s.label)}を開く">${view}</a>` : `<div class="shot">${view}</div>`}
+      ${shots.length > 1 ? `<div class="picks" role="group" aria-label="画面の切り替え">${shots.map((x, i) => `<button type="button" data-shot="${i}" aria-pressed="${i === n}">${esc(x.label)}</button>`).join('')}</div>` : ''}
+      ${s.mock ? '<p>完成したときの見え方のイメージです</p>' : ''}`;
+    shotScale.disconnect();
+    shotScale.observe($('[data-look] .screen'));
+  }
+  const shotScale = new ResizeObserver(([{ target, contentRect }]) => {
+    const iframe = $('iframe', target);
+    if (iframe) iframe.style.transform = `scale(${contentRect.width / PREVIEW_WIDTH})`;
+  });
+  $('[data-look]').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-shot]');
+    if (!btn) return;
+    showShot(Number(btn.dataset.shot));
+    $(`[data-shot="${btn.dataset.shot}"]`).focus();
+  });
+
   function openItem(key) {
     const it = content.rooms[current]?.items[key];
     if (!it) return;
@@ -304,6 +356,10 @@
     $('[data-sheet-title]').textContent = it.title;
     $('[data-sheet-sub]').textContent = it.sub ?? '';
     $('[data-sheet-body]').innerHTML = bodyHtml(it);
+    shots = it.videos?.length ? [] : shotsOf(it);
+    sheet.classList.toggle('has-look', shots.length > 0);
+    $('[data-look]').innerHTML = '';
+    if (shots.length) showShot(0);
     sheet.showModal();
     sheet.scrollTop = 0;
   }
@@ -336,7 +392,7 @@
 
   $('[data-close]').addEventListener('click', () => sheet.close());
   sheet.addEventListener('click', (event) => { if (event.target === sheet) sheet.close(); });
-  sheet.addEventListener('close', () => { $('[data-sheet-body]').innerHTML = ''; }); // 動画を止める
+  sheet.addEventListener('close', () => { if (sheet.open) return; $('[data-sheet-body]').innerHTML = ''; $('[data-look]').innerHTML = ''; }); // 動画を止める
   addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && current && !sheet.open && !event.defaultPrevented) location.hash = '#/';
   });

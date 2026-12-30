@@ -68,12 +68,13 @@
   <aside class="left" data-left aria-label="パーツと構成">
     <div class="switch" role="group" aria-label="左の欄の表示"><button type="button" data-side="parts" aria-pressed="true">パーツ</button><button type="button" data-side="order" aria-pressed="false">並び順</button></div>
     <section data-side-of="order" hidden><p class="help">つかんで動かすと、順番が変わります。</p><ol class="outline" data-outline></ol></section>
-    <section data-side-of="parts"><p class="help">押すと、選んでいるブロックの下に入ります。好きな場所へ運ぶこともできます。</p><input type="search" class="search" data-search placeholder="パーツを探す" aria-label="パーツを探す"><div data-palette></div><p class="help" data-nohit hidden>見つかりませんでした。別の言葉で探してみてください。</p></section>
+    <section data-side-of="parts"><p class="help">分類を押すと、中のパーツが開きます。パーツを押すと、選んでいるブロックの下に入ります。好きな場所へ運ぶこともできます。</p><input type="search" class="search" data-search placeholder="パーツを探す" aria-label="パーツを探す"><div data-palette></div><p class="help" data-nohit hidden>見つかりませんでした。別の言葉で探してみてください。</p></section>
   </aside>
 
   <main class="stage" data-stage aria-label="作っているページ">
     <div class="paper" data-paper><div class="frame" data-frame></div></div>
   </main>
+  <div class="tune" data-tune role="group" aria-label="微調整"></div>
 
   <aside class="right" data-right aria-label="設定"></aside>
 
@@ -88,6 +89,7 @@
 <script src="../../assets/builder-parts.js"></script>
 <script src="../../assets/builder-more.js"></script>
 <script src="../../assets/builder-ui.js"></script>
+<script src="../../assets/builder-fun.js"></script>
 <script src="../../assets/builder-skins.js"></script>
 <script src="../../assets/tastes.js"></script>
 <script src="../../assets/builder.js"></script>

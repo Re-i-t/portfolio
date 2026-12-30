@@ -166,7 +166,7 @@
       render: (p, c) => `${head(c, p)}<form class="s-form">${p.items.map((it, i) => {
         const attrs = `${it.need ? 'required' : ''} ${c.edit ? 'tabindex="-1"' : ''} aria-label="${esc(it.label)}"`;
         return `<div>${c.T(`items.${i}.label`, 'span')}${it.need ? '<em>必須</em>' : ''}${it.kind === 'area' ? `<textarea rows="5" ${attrs}></textarea>` : `<input type="${esc(it.kind)}" ${attrs}>`}</div>`;
-      }).join('')}<button type="${c.edit ? 'button' : 'submit'}" class="btn">${c.T('button', 'span')}</button><p class="sent" role="status"></p></form>`,
+      }).join('')}<button type="${c.edit ? 'button' : 'submit'}" class="btn" ${c.M('button')}>${c.T('button', 'span', true)}</button><p class="sent" role="status"></p></form>`,
     },
     map: {
       name: 'アクセス', group: '行動につなげる', hint: '地図と住所',
@@ -271,6 +271,7 @@
 .site *{box-sizing:border-box;margin:0;padding:0}
 .site a{color:inherit;text-decoration:none}
 .site img{display:block;max-width:100%}
+.site{overflow-x:clip}.site [data-moved]{translate:var(--mx) var(--my)}.site span[data-moved]{display:inline-block}
 .site button,.site input,.site textarea{font:inherit;color:inherit}
 .site button{cursor:pointer;border:0;background:none}
 .site h1,.site h2,.site h3{line-height:1.5;font-weight:700;text-wrap:balance;white-space:pre-line}
@@ -394,6 +395,7 @@
 .site .s-bottom small{grid-column:1/-1;padding-top:24px;opacity:.7;font-size:12px}
 @container (max-width:900px){.site .c4,.site .c3{grid-template-columns:repeat(2,minmax(0,1fr))}.site .s-media{gap:32px}.site .over h1,.site .s-hero h1{font-size:36px}.site .s-hero .copy{padding:56px 40px}}
 @container (max-width:640px){
+.site [data-moved]{translate:var(--px) var(--py)}
 .site .sec{padding:60px 20px}.site h2{font-size:24px}.site .s-head{margin-bottom:32px}
 .site .c2,.site .c3,.site .c4,.site .s-media,.site .s-hero.is-split{grid-template-columns:minmax(0,1fr)}
 .site .s-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}

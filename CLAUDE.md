@@ -9,11 +9,13 @@
 
 - `src/index.html` = 間取り図と、部屋の中身の文章（`home-content` の JSON）。文章の差し替えはこの JSON だけでよい
 - `src/assets/rooms.js` = 部屋の SVG イラスト、`home.js` = 動き、`home.css` = 見た目（`style.css` は隠しページとビューア用で、トップでは使わない）
+- 詳細パネルの左のプレビューは JSON の `shots`（実際の画面。画像は `assets/preview/`）か `mock`（見本の線画。`home.js` の `MOCKS`）。`works` の項目は作品の画面が自動で出る。ツールの見た目を大きく変えたら画像も撮り直し、ファイル名を変える（画像にはキャッシュ対策の番号が付かない）
 - Studio のツール（モニター＝クリエイティブ制作ツール、本棚＝用語集、壁のボード＝デザインレシピ）は `src/tools/` にある。画面の骨組みと配色は `assets/builder.css`、保存・ZIP は `assets/tool-kit.js` を共有する
-  - `builder/` = 入口とサイト制作。パーツは `builder-parts.js`・`builder-more.js`・`builder-ui.js`（検索バーやカレンダーなどの小さなパーツ）。`PARTS` に足すと一覧・設定欄・書き出しに反映。配色セットは `builder-more.js`、編集画面は `builder.js`
+  - `builder/` = 入口とサイト制作。パーツは `builder-parts.js`・`builder-more.js`・`builder-ui.js`（検索バーやカレンダーなどの小さなパーツ）・`builder-fun.js`（キャンペーン・飲食などお客さん向け。始め方の構成 `LP_SETS` も）。`PARTS` に足すと一覧・設定欄・書き出しに反映。配色セットは `builder-more.js`、編集画面は `builder.js`
     - パーツごとのデザイン（ガラス・凹凸など）と、動きの選択肢・見本カードは `builder-skins.js`。`skin()` を1つ足すと全パーツで選べる
+    - 微調整バー（置いた物を mm 単位で動かす）は `props.look.move` に保存。`c.T` / `c.I` / `c.B` で出した物は自動で動かせ、それ以外は `c.M(名前)` を要素に付ける
     - 小さなパーツは役割のクラス（`u-box` 台、`u` 押すもの、`u-in` 入力欄、`u-b` 主ボタン）で組むと、どのデザインも効く
-    - `siteRuntime` / `siteEffects` / `siteUi` は文字列にして書き出すので、外の変数を使わない
+    - `siteRuntime` / `siteEffects` / `siteUi` / `siteFun` は文字列にして書き出すので、外の変数を使わない
   - `banner/` = バナー制作。サイズ・ひな形・パーツは `banner-data.js`、編集画面は `banner.js`（表示と書き出しは同じ `paint()`）
   - テイスト（色・書体・質感・動きのセット）は `tastes.js` に1つずつ `add()` で足すと両ツールに出る。サイト用は CSS、バナー用は `cv` の指定で、`cv` を描く処理は `banner-taste.js`。書体の一覧も `tastes.js` の `FONT_GROUPS`（両ツール共通）
   - `glossary/` = 用語集とプロンプト作成。用語と作業の型は `glossary-data.js`（1行1語）、画面は `glossary.js`
